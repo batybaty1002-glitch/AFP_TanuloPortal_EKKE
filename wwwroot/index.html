@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tanulj okosabban – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
+</head>
+<body data-landing="true">
+    <header class="landing-nav">
+        <a class="brand" href="index.html" style="padding:0">
+            <img class="brand-logo" src="img/favicon.svg" alt="">
+            <div>
+                <div class="brand-name">Tanuló<span>Portál</span></div>
+                <div class="brand-sub">EKKE tanulássegítő</div>
+            </div>
+        </a>
+        <nav class="actions">
+            <a class="btn btn-ghost" href="bejelentkezes.html" data-guest>Bejelentkezés</a>
+            <a class="btn btn-primary" href="regisztracio.html" data-guest>Regisztráció</a>
+            <a class="btn btn-primary" href="fooldal.html" data-member hidden>Irányítópult</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="landing-hero">
+            <div>
+                <span class="pill">✨ AI-alapú tanulássegítés</span>
+                <h1>Minden, ami a tanuláshoz kell – <span>egy helyen.</span></h1>
+                <p class="lead">Feladatok határidővel, heti órarend, mesterséges intelligencia által generált gyakorló kvízek és személyre szabott tanulási terv. Az EKKE hallgatóinak.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-primary btn-lg" href="regisztracio.html" data-guest>Kezdjük el – ingyen</a>
+                    <a class="btn btn-lg" href="bejelentkezes.html" data-guest>Már van fiókom</a>
+                    <a class="btn btn-primary btn-lg" href="fooldal.html" data-member hidden>Tovább az irányítópultra</a>
+                </div>
+            </div>
+            <div class="preview" aria-hidden="true">
+                <div class="card-header"><h3 style="margin:0">Mai teendők</h3><span class="badge badge-Normal">Szerda</span></div>
+                <ul class="mini-list">
+                    <li class="mini-item"><span class="color-dot" style="background:#6366F1"></span><div class="mini-main"><div class="mini-title">Adatbázisok előadás</div><div class="mini-sub">10:00–11:40 · A-101</div></div></li>
+                    <li class="mini-item"><span class="color-dot" style="background:#EC4899"></span><div class="mini-main"><div class="mini-title">Programozás gyakorlat</div><div class="mini-sub">12:00–13:40 · Labor 3</div></div></li>
+                    <li class="mini-item"><div class="mini-main"><div class="mini-title">ZH-ra készülés: SQL JOIN</div><div class="mini-sub">Folyamatban</div></div><span class="badge badge-High">Magas</span></li>
+                    <li class="mini-item"><div class="mini-main"><div class="mini-title">AI-kvíz: Normalizálás</div><div class="mini-sub">8 / 10 helyes válasz</div></div><span class="badge badge-completed">80%</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="grid grid-4">
+                <article class="card feature-card">
+                    <div class="stat-icon indigo"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg></div>
+                    <h3>Feladatok</h3>
+                    <p class="muted">Állapot, prioritás és határidő – szűrhető, kereshető lista, egy kattintásos „kész” jelöléssel.</p>
+                </article>
+                <article class="card feature-card">
+                    <div class="stat-icon sky"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></div>
+                    <h3>Órarend</h3>
+                    <p class="muted">Heti nézet színes órákkal, ütközésfigyeléssel és a mai nap kiemelésével.</p>
+                </article>
+                <article class="card feature-card">
+                    <div class="stat-icon amber"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6-4.6-1.9 4.6-1.9z"/></svg></div>
+                    <h3>AI-kvíz</h3>
+                    <p class="muted">Kvíz bármilyen témából, vagy a feltöltött PDF, PPTX, DOCX jegyzetedből – azonnali kiértékeléssel.</p>
+                </article>
+                <article class="card feature-card">
+                    <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg></div>
+                    <h3>Tanulási terv</h3>
+                    <p class="muted">Az AI a feladataid és az órarended alapján megmondja, mikor mivel érdemes foglalkozni.</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="landing-footer">© 2026 TanulóPortál · Eszterházy Károly Katolikus Egyetem · AFP csapatprojekt</footer>
+
+    <script src="js/utils.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
+</body>
+</html>

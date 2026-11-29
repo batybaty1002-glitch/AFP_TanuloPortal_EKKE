@@ -3,38 +3,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bejelentkezés - TanulóPortál</title>
+    <title>Bejelentkezés – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
-<body>
-    <main>
-        <header>
-            <h1>TanulóPortál</h1>
-            <p>Jelentkezz be a tanulói fiókodba!</p>
-        </header>
-
-        <section>
-            <h2 id="bejelentkezes">Bejelentkezés</h2>
-
-            <form id="bejelentkezes-űrlap">
+<body data-guest-only="true">
+    <div class="auth-page">
+        <aside class="auth-aside">
+            <a class="brand" href="index.html">
+                <img class="brand-logo" src="img/favicon.svg" alt="">
                 <div>
-                    <label for="username">Felhasználónév</label>
-                    <input type="text" id="username" name="username" autocomplete="username" required>
+                    <div class="brand-name">Tanuló<span>Portál</span></div>
+                    <div class="brand-sub">EKKE tanulássegítő</div>
                 </div>
+            </a>
+            <div>
+                <h1>Tanulj okosabban, ne többet.</h1>
+                <ul>
+                    <li><span class="icon-bubble">✅</span> Feladatok határidővel és prioritással</li>
+                    <li><span class="icon-bubble">📅</span> Átlátható heti órarend</li>
+                    <li><span class="icon-bubble">✨</span> AI-kvíz témából vagy saját jegyzetből</li>
+                    <li><span class="icon-bubble">🧭</span> Személyre szabott tanulási terv</li>
+                </ul>
+            </div>
+            <p class="small" style="opacity:.75;position:relative;z-index:1">© 2026 TanulóPortál · EKKE AFP projekt</p>
+        </aside>
+        <main class="auth-main">
+            <section class="auth-card">
+                <h2>Üdv újra! 👋</h2>
+                <p class="muted">Jelentkezz be a tanulói fiókodba.</p>
 
-                <div>
-                    <label for="password">Jelszó</label>
-                    <input type="password" id="password" name="password" autocomplete="current-password" required>
-                </div>
+                <form id="login-form" novalidate>
+                    <div class="field">
+                        <label for="username">Felhasználónév vagy e-mail</label>
+                        <input type="text" id="username" name="username" autocomplete="username" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Jelszó</label>
+                        <div class="password-wrap">
+                            <input type="password" id="password" name="password" autocomplete="current-password" required>
+                            <button type="button" class="password-toggle" aria-label="Jelszó megjelenítése"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Bejelentkezés</button>
+                    <p id="login-message" hidden></p>
+                </form>
 
-                <button type="submit">Bejelentkezés</button>
-            </form>
+                <p class="auth-switch">Még nincs fiókod? <a href="regisztracio.html">Regisztrálj ingyen!</a></p>
+            </section>
+        </main>
+    </div>
 
-            <p id="bejelentkezes-uzenet" hidden></p>
-            <p>Még nincs fiókod? <a href="regisztracio.html">Regisztráció</a></p>
-        </section>
-    </main>
-
+    <script src="js/utils.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
     <script src="js/auth.js"></script>
 </body>
 </html>

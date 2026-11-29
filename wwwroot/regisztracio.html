@@ -3,44 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Regisztráció - TanulóPortál</title>
+    <title>Regisztráció – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
-<body>
-    <main>
-        <header>
-            <h1>TanulóPortál</h1>
-            <p>Hozd létre a saját tanulói fiókodat!</p>
-        </header>
-
-        <section>
-            <h2 id="regisztráció">Regisztráció</h2>
-
-            <form id="regisztrációs-űrlap">
+<body data-guest-only="true">
+    <div class="auth-page">
+        <aside class="auth-aside">
+            <a class="brand" href="index.html">
+                <img class="brand-logo" src="img/favicon.svg" alt="">
                 <div>
-                    <label for="username">Felhasználónév</label>
-                    <input type="text" id="username" name="username" autocomplete="username" required>
+                    <div class="brand-name">Tanuló<span>Portál</span></div>
+                    <div class="brand-sub">EKKE tanulássegítő</div>
                 </div>
+            </a>
+            <div>
+                <h1>Hozd létre a saját tanulói fiókodat!</h1>
+                <ul>
+                    <li><span class="icon-bubble">✅</span> Feladatok határidővel és prioritással</li>
+                    <li><span class="icon-bubble">📅</span> Átlátható heti órarend</li>
+                    <li><span class="icon-bubble">✨</span> AI-kvíz témából vagy saját jegyzetből</li>
+                    <li><span class="icon-bubble">🧭</span> Személyre szabott tanulási terv</li>
+                </ul>
+            </div>
+            <p class="small" style="opacity:.75;position:relative;z-index:1">© 2026 TanulóPortál · EKKE AFP projekt</p>
+        </aside>
+        <main class="auth-main">
+            <section class="auth-card">
+                <h2>Regisztráció</h2>
+                <p class="muted">Pár másodperc, és már kezdheted is.</p>
 
-                <div>
-                    <label for="email">E-mail-cím:</label>
-                    <input type="email" id="email" name="email" autocomplete="email" required>
-                </div>
+                <form id="register-form" novalidate>
+                    <div class="field">
+                        <label for="username">Felhasználónév</label>
+                        <input type="text" id="username" name="username" autocomplete="username" minlength="3" maxlength="30" required>
+                        <span class="hint">3–30 karakter: betű, szám, pont, kötőjel, aláhúzás.</span>
+                    </div>
+                    <div class="field">
+                        <label for="email">E-mail-cím</label>
+                        <input type="email" id="email" name="email" autocomplete="email" maxlength="100" required>
+                    </div>
+                    <div class="field">
+                        <label for="password">Jelszó</label>
+                        <div class="password-wrap">
+                            <input type="password" id="password" name="password" autocomplete="new-password" minlength="6" required>
+                            <button type="button" class="password-toggle" aria-label="Jelszó megjelenítése"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                        </div>
+                        <div class="progress" style="height:6px;margin-top:.3rem"><span id="password-strength" style="width:0%"></span></div>
+                        <span class="hint" id="password-strength-text">Legalább 6 karakter.</span>
+                    </div>
+                    <div class="field">
+                        <label for="password-confirm">Jelszó még egyszer</label>
+                        <input type="password" id="password-confirm" name="passwordConfirm" autocomplete="new-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-button">Regisztráció</button>
+                    <p id="register-message" hidden></p>
+                </form>
 
-                <div>
-                    <label for="password">Jelszó:</label>
-                    <input type="password" id="password" name="password" autocomplete="new-password" required>
-                </div>
-            
+                <p class="auth-switch">Már van fiókod? <a href="bejelentkezes.html">Jelentkezz be!</a></p>
+            </section>
+        </main>
+    </div>
 
-                <button type="button" id="register-button">Regisztráció</button>
-            </form>
-
-            <p id="regisztracio-uzenet" hidden></p>
-            <p>Már van fiókod? <a href="bejelentkezes.html">Jelentkezz be!</a></p>
-        </section>
-    </main>
-
+    <script src="js/utils.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
     <script src="js/auth.js"></script>
 </body>
 </html>
