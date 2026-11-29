@@ -10,7 +10,28 @@ namespace TanuloPortal.Data
         public DbSet<TaskItem> Tasks { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<TimeTableItem> TimeTableItems { get; set; }
-    }
 
-    
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.HasIndex(u => u.Username).IsUnique();
+                entity.HasIndex(u => u.Email).IsUnique();
+            });
+
+            modelBuilder.Entity<TaskItem>(entity =>
+            {
+                entity.HasIndex(t => t.UserId);
+            });
+
+            modelBuilder.Entity<TimeTableItem>(entity =>
+            {
+                // A tábla a korábbi migrációban "TimetableItems" néven jött létre.
+                entity.ToTable("TimetableItems");
+                entity.HasIndex(t => t.UserId);
+            });
+        }
+    }
 }
