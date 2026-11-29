@@ -1,92 +1,98 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using TanuloPortal.Data;
 using TanuloPortal.Models;
 
 namespace TanuloPortal.Services;
 
-
+/// <summary>AI funkciók (kvíz, tanulási terv) a Groq OpenAI-kompatibilis API-ján keresztül.</summary>
 public class AiService : IAiService
 {
+    private const int MaxDocumentChars = 15000;
+
+    private const string QuizJsonSchema = @"{
+  ""questions"": [
+    {
+      ""question"": ""A kérdés szövege?"",
+      ""options"": [""Válasz 1"", ""Válasz 2"", ""Válasz 3"", ""Válasz 4""],
+      ""correctAnswerIndex"": 0,
+      ""explanation"": ""Egy mondatos magyarázat, miért ez a helyes válasz.""
+    }
+  ]
+}";
+
     private readonly HttpClient _httpClient;
     private readonly AppDbContext _context;
-    private readonly string _apiKey;
-    private readonly string _model;
+    private readonly GroqSettings _settings;
+    private readonly ILogger<AiService> _logger;
 
-    public AiService(IConfiguration configuration, AppDbContext context)
+    public AiService(HttpClient httpClient, AppDbContext context, IOptions<GroqSettings> settings, ILogger<AiService> logger)
     {
-        _httpClient = new HttpClient();
+        _httpClient = httpClient;
         _context = context;
-        _apiKey = configuration["GroqSettings:ApiKey"] 
-                  ?? throw new InvalidOperationException("Hiányzik a GroqSettings:ApiKey konfiguráció!");
-        _model = configuration["GroqSettings:Model"] ?? "openai/gpt-oss-120b";
+        _settings = settings.Value;
+        _logger = logger;
     }
 
     public async Task<QuizResponse> GenerateQuizAsync(QuizRequest request)
     {
-        var promptText = $@"Egy egyetemi oktató asszisztens vagy. Készíts egy magyar nyelvű kvízt a következő témában: '{request.Topic}'.
-A kérdések pontos száma: {request.QuestionCount}.
+        var prompt = $@"Egy egyetemi oktató asszisztens vagy. Készíts egy magyar nyelvű, feleletválasztós kvízt a következő témában: '{request.Topic.Trim()}'.
+A kérdések pontos száma: {request.QuestionCount}. Minden kérdéshez pontosan 4 válaszlehetőség tartozzon, amelyek közül pontosan egy helyes.
+A helyes válasz helye (correctAnswerIndex, 0-tól számozva) kérdésenként változzon.
 A válaszod KIZÁRÓLAG érvényes JSON objektum legyen pontosan ebben a struktúrában:
-{{
-  ""questions"": [
-    {{
-      ""question"": ""A kérdés szövege?"",
-      ""options"": [""Válasz 1"", ""Válasz 2"", ""Válasz 3"", ""Válasz 4""],
-      ""correctAnswerIndex"": 0
-    }}
-  ]
-}}";
+{QuizJsonSchema}";
 
-        return await SendGroqQuizRequestAsync(promptText);
+        var content = await SendChatAsync(prompt, temperature: 0.6);
+        return AiResponseParser.ParseQuiz(content, request.QuestionCount);
     }
 
     public async Task<QuizResponse> GenerateQuizFromTextAsync(string documentText, int questionCount)
     {
-        var trimmedText = documentText.Length > 15000 
-            ? documentText[..15000] 
-            : documentText;
+        var trimmedText = documentText.Length > MaxDocumentChars ? documentText[..MaxDocumentChars] : documentText;
 
-        var promptText = $@"Egy egyetemi oktató asszisztens vagy. Készíts egy magyar nyelvű kvízt KIZÁRÓLAG az alábbi tananyag szövege alapján! Ne használj külső információt, ami nincs benne a szövegben.
-A kérdések pontos száma: {questionCount}.
+        var prompt = $@"Egy egyetemi oktató asszisztens vagy. Készíts egy magyar nyelvű, feleletválasztós kvízt KIZÁRÓLAG az alábbi tananyag szövege alapján! Ne használj külső információt, ami nincs benne a szövegben.
+A kérdések pontos száma: {questionCount}. Minden kérdéshez pontosan 4 válaszlehetőség tartozzon, amelyek közül pontosan egy helyes.
 A válaszod KIZÁRÓLAG érvényes JSON objektum legyen pontosan ebben a struktúrában:
-{{
-  ""questions"": [
-    {{
-      ""question"": ""A kérdés szövege?"",
-      ""options"": [""Válasz 1"", ""Válasz 2"", ""Válasz 3"", ""Válasz 4""],
-      ""correctAnswerIndex"": 0
-    }}
-  ]
-}}
+{QuizJsonSchema}
 
 --- TANANYAG SZÖVEGE ---
 {trimmedText}";
 
-        return await SendGroqQuizRequestAsync(promptText);
+        var content = await SendChatAsync(prompt, temperature: 0.4);
+        return AiResponseParser.ParseQuiz(content, questionCount);
     }
 
-    public async Task<StudyPlanResponse> GenerateStudyPlanAsync(StudyPlanRequest request)
+    public async Task<StudyPlanResponse> GenerateStudyPlanAsync(int userId, StudyPlanRequest request)
     {
-        var tasksQuery = _context.Tasks.AsNoTracking().AsQueryable();
+        var tasksQuery = _context.Tasks.AsNoTracking().Where(t => t.UserId == userId);
         if (!request.IncludeCompletedTasks)
         {
-            tasksQuery = tasksQuery.Where(t => t.Status.ToLower() != "done" && t.Status.ToLower() != "completed");
+            tasksQuery = tasksQuery.Where(t => t.Status != "completed");
         }
 
         var tasks = await tasksQuery.OrderBy(t => t.Id).ToListAsync();
         var timetable = await _context.TimeTableItems
             .AsNoTracking()
+            .Where(t => t.UserId == userId)
             .OrderBy(t => t.DayOfWeek)
             .ThenBy(t => t.StartTime)
             .ToListAsync();
 
-        var tasksText = tasks.Count == 0
-            ? "Nincsenek aktuális feladatok."
-            : string.Join("\n", tasks.Select(t =>
-                $"- [Id: {t.Id}] Cím: \"{t.Title}\" | Leírás: \"{t.Description}\" | Státusz: {t.Status} | Prioritás: {t.Priority}"));
+        if (tasks.Count == 0)
+        {
+            throw new AiServiceException(
+                "Nincs olyan feladatod, amiből tanulási tervet lehetne készíteni. Előbb vegyél fel legalább egy feladatot!",
+                StatusCodes.Status400BadRequest);
+        }
+
+        var tasksText = string.Join("\n", tasks.Select(t =>
+            $"- [Id: {t.Id}] Cím: \"{t.Title}\" | Leírás: \"{t.Description}\" | Státusz: {t.Status} | Prioritás: {t.Priority}" +
+            (t.DueDate.HasValue ? $" | Határidő: {t.DueDate.Value:yyyy-MM-dd}" : "")));
 
         var timetableText = timetable.Count == 0
             ? "Nincs rögzített órarendi elem."
@@ -96,11 +102,15 @@ A válaszod KIZÁRÓLAG érvényes JSON objektum legyen pontosan ebben a strukt�
 
         var focusInstruction = string.IsNullOrWhiteSpace(request.FocusNote)
             ? "Nincs extra fókuszmegjegyzés."
-            : $"Felhasználói kérés/fókusz: {request.FocusNote}";
+            : $"Felhasználói kérés/fókusz: {request.FocusNote.Trim()}";
 
-        var promptText = $@"Egy egyetemi tanulási mentor vagy. Készíts egy reális, magyar nyelvű tanulási tervet a hallgató meglévő feladatai (prioritás és státusz szerint) ÉS az órarendje alapján!
-Kerüld az órarendben foglalt órák idősávjait, és a magasabb prioritású (pl. High / Urgent) feladatokat helyezd előrébb.
-Tervezési időtáv maximum napokban: {request.MaxDays}.
+        var today = DateTime.Today;
+        var todayName = GetHungarianDayName(today.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)today.DayOfWeek);
+
+        var prompt = $@"Egy egyetemi tanulási mentor vagy. Készíts egy reális, magyar nyelvű tanulási tervet a hallgató meglévő feladatai (prioritás, határidő és státusz szerint) ÉS az órarendje alapján!
+A mai nap: {today:yyyy-MM-dd} ({todayName}). A terv a mai naptól induljon.
+Kerüld az órarendben foglalt órák idősávjait, a magasabb prioritású és közelebbi határidejű feladatokat helyezd előrébb.
+Tervezési időtáv maximum napokban: {request.MaxDays}. A recommendedDay mező a nap neve legyen (pl. ""Hétfő"").
 {focusInstruction}
 
 --- MEGLÉVŐ FELADATOK ---
@@ -130,7 +140,8 @@ A válaszod KIZÁRÓLAG érvényes JSON objektum legyen pontosan ebben a strukt�
   ]
 }}";
 
-        return await SendGroqStudyPlanRequestAsync(promptText);
+        var content = await SendChatAsync(prompt, temperature: 0.5);
+        return AiResponseParser.ParseStudyPlan(content);
     }
 
     private static string GetHungarianDayName(int dayOfWeek) => dayOfWeek switch
@@ -145,79 +156,74 @@ A válaszod KIZÁRÓLAG érvényes JSON objektum legyen pontosan ebben a strukt�
         _ => $"Nap ({dayOfWeek})"
     };
 
-    private async Task<StudyPlanResponse> SendGroqStudyPlanRequestAsync(string promptText)
+    /// <summary>Egy chat-kérés elküldése a Groq API-nak; a modell válaszának szövegét adja vissza.</summary>
+    private async Task<string> SendChatAsync(string prompt, double temperature)
     {
-        var url = "https://api.groq.com/openai/v1/chat/completions";
+        if (string.IsNullOrWhiteSpace(_settings.ApiKey) || _settings.ApiKey == "API_KEY")
+        {
+            throw new AiServiceException(
+                "Az AI szolgáltatás nincs beállítva: adj meg egy Groq API-kulcsot (lásd README, „AI beállítása”).",
+                StatusCodes.Status503ServiceUnavailable);
+        }
 
         var payload = new
         {
-            model = _model,
+            model = string.IsNullOrWhiteSpace(_settings.Model) ? "openai/gpt-oss-120b" : _settings.Model,
             messages = new[]
             {
                 new { role = "system", content = "Mindig csak valid JSON-t válaszolj a megadott sémával." },
-                new { role = "user", content = promptText }
+                new { role = "user", content = prompt }
             },
             response_format = new { type = "json_object" },
-            temperature = 0.5
+            temperature
         };
 
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url);
-        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-        httpRequest.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "chat/completions");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
+        request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
 
-        var response = await _httpClient.SendAsync(httpRequest);
-
-        if (!response.IsSuccessStatusCode)
+        HttpResponseMessage response;
+        try
         {
-            var errText = await response.Content.ReadAsStringAsync();
-            throw new Exception($"Groq API hiba ({response.StatusCode}): {errText}");
+            response = await _httpClient.SendAsync(request);
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw new AiServiceException("Az AI szolgáltatás nem válaszolt időben. Próbáld újra!", StatusCodes.Status504GatewayTimeout, ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new AiServiceException("Nem sikerült kapcsolódni az AI szolgáltatáshoz. Ellenőrizd az internetkapcsolatot!", StatusCodes.Status502BadGateway, ex);
         }
 
-        var jsonResponse = await response.Content.ReadAsStringAsync();
-        var rootNode = JsonNode.Parse(jsonResponse);
-        var generatedJson = rootNode?["choices"]?[0]?["message"]?["content"]?.ToString() ?? "{}";
-
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var plan = JsonSerializer.Deserialize<StudyPlanResponse>(generatedJson, options);
-
-        return plan ?? new StudyPlanResponse();
-    }
-
-    private async Task<QuizResponse> SendGroqQuizRequestAsync(string promptText)
-    {
-        var url = "https://api.groq.com/openai/v1/chat/completions";
-
-        var payload = new
+        using (response)
         {
-            model = _model,
-            messages = new[]
+            var body = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
             {
-                new { role = "system", content = "Mindig csak valid JSON-t válaszolj a megadott sémával." },
-                new { role = "user", content = promptText }
-            },
-            response_format = new { type = "json_object" },
-            temperature = 0.5
-        };
+                _logger.LogWarning("Groq API hiba ({Status}): {Body}", (int)response.StatusCode, body);
 
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url);
-        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-        httpRequest.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+                throw response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
+                        new AiServiceException("Érvénytelen Groq API-kulcs. Ellenőrizd a beállításokat!", StatusCodes.Status503ServiceUnavailable),
+                    HttpStatusCode.TooManyRequests =>
+                        new AiServiceException("Túl sok AI-kérés rövid idő alatt. Várj egy percet, majd próbáld újra!", StatusCodes.Status429TooManyRequests),
+                    _ =>
+                        new AiServiceException("Az AI szolgáltatás hibát jelzett. Próbáld újra később!")
+                };
+            }
 
-        var response = await _httpClient.SendAsync(httpRequest);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var errText = await response.Content.ReadAsStringAsync();
-            throw new Exception($"Groq API hiba ({response.StatusCode}): {errText}");
+            try
+            {
+                var root = JsonNode.Parse(body);
+                return root?["choices"]?[0]?["message"]?["content"]?.ToString() ?? string.Empty;
+            }
+            catch (JsonException ex)
+            {
+                throw new AiServiceException("Az AI válasza nem értelmezhető. Próbáld újra!", StatusCodes.Status502BadGateway, ex);
+            }
         }
-
-        var jsonResponse = await response.Content.ReadAsStringAsync();
-        var rootNode = JsonNode.Parse(jsonResponse);
-        var generatedJson = rootNode?["choices"]?[0]?["message"]?["content"]?.ToString() ?? "{}";
-
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var quiz = JsonSerializer.Deserialize<QuizResponse>(generatedJson, options);
-
-        return quiz ?? new QuizResponse();
     }
 }
