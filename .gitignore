@@ -1,2 +1,20 @@
+# Build kimenetek
 bin/
 obj/
+
+# IDE
+.vs/
+*.user
+
+# Helyi adatbázisok (minden fejlesztőnek saját, induláskor automatikusan létrejön)
+*.db
+*.db-shm
+*.db-wal
+
+# Titkos beállítások
+appsettings.Local.json
+
+# Frontend tesztek
+node_modules/
+test-results/
+playwright-report/

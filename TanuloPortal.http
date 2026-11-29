@@ -1,6 +1,43 @@
-@TanuloPortal_HostAddress = http://localhost:5024
+@host = http://localhost:5024
 
-GET {{TanuloPortal_HostAddress}}/weatherforecast/
-Accept: application/json
+### Regisztráció
+POST {{host}}/api/auth/register
+Content-Type: application/json
 
-###
+{ "username": "teszt", "email": "teszt@example.com", "password": "Teszt123" }
+
+### Bejelentkezés (a válasz cookie-t állít be)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "teszt", "password": "Teszt123" }
+
+### Bejelentkezett felhasználó
+GET {{host}}/api/auth/me
+
+### Feladatok listája
+GET {{host}}/api/tasks
+
+### Új feladat
+POST {{host}}/api/tasks
+Content-Type: application/json
+
+{ "title": "Adatbázis ZH", "description": "SQL JOIN-ok átismétlése", "status": "planned", "priority": "High", "dueDate": "2026-12-10" }
+
+### Órarend
+GET {{host}}/api/timetable
+
+### Új óra
+POST {{host}}/api/timetable
+Content-Type: application/json
+
+{ "subjectName": "Adatbázisok", "dayOfWeek": 1, "startTime": "10:00", "endTime": "11:40", "room": "A-101", "teacher": "Dr. Kovács", "color": "#6366F1" }
+
+### AI kvíz
+POST {{host}}/api/ai/generate-quiz
+Content-Type: application/json
+
+{ "topic": "SQL alapok", "questionCount": 3 }
+
+### Kijelentkezés
+POST {{host}}/api/auth/logout
