@@ -3,82 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Feladataim - TanulóPortál</title>
+    <title>Feladataim – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
-<body>
-    <div>
-        <aside>
-            <header>
-                <h1>TanulóPortál</h1>
+<body data-requires-login="true" data-page="feladatok">
+    <div class="app">
+        <main class="content" id="main">
+            <header class="page-header">
+                <div>
+                    <h2>Feladataim</h2>
+                    <p>Tervezd meg és kövesd nyomon a tanulási feladataidat!</p>
+                </div>
             </header>
 
-            <nav>
-                <ul>
-                    <li><a href="fooldal.html">Főoldal</a></li>
-                    <li><a href="feladatok.html">Feladataim</a></li>
-                    <li><a href="kviz.html">AI-kvíz</a></li>
-                </ul>
-            </nav>
+            <div class="layout-side">
+                <section class="card">
+                    <h3 id="task-form-title">Új feladat</h3>
+                    <form id="task-form" novalidate>
+                        <div class="field">
+                            <label for="task-title">Feladat címe *</label>
+                            <input type="text" id="task-title" name="title" maxlength="200" required placeholder="pl. Adatbázisok ZH-ra készülés">
+                        </div>
+                        <div class="field">
+                            <label for="task-description">Leírás</label>
+                            <textarea id="task-description" name="description" rows="3" maxlength="2000" placeholder="Mit kell pontosan csinálni?"></textarea>
+                        </div>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="task-status">Állapot</label>
+                                <select id="task-status" name="status">
+                                    <option value="planned" selected>Tervezett</option>
+                                    <option value="in-progress">Folyamatban</option>
+                                    <option value="completed">Kész</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="task-priority">Prioritás</label>
+                                <select id="task-priority" name="priority">
+                                    <option value="Low">Alacsony</option>
+                                    <option value="Normal" selected>Normál</option>
+                                    <option value="High">Magas</option>
+                                </select>
+                            </div>
+                            <div class="field full">
+                                <label for="task-due">Határidő</label>
+                                <input type="date" id="task-due" name="dueDate">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="task-submit">Feladat hozzáadása</button>
+                            <button type="button" class="btn" id="task-cancel" hidden>Mégse</button>
+                        </div>
+                        <p id="task-message" hidden></p>
+                    </form>
+                </section>
 
-            <footer>
-                <a href="bejelentkezes.html" id="kijelentkezes-link">Kijelentkezés</a>
-            </footer>
-        </aside>
-
-        <main>
-            <header>
-                <h2>Feladataim</h2>
-                <p>Tervezd meg és kövesd nyomon a tanulási feladataidat!</p>
-            </header>
-
-            <section>
-                <h3 id="uj-feladat">Új feladat hozzáadása</h3>
-
-                <form id="feladat-űrlap">
-                    <div>
-                        <label for="task-title">Feladat címe</label>
-                        <input type="text" id="task-title" name="title" required>
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Feladatlista</h3>
+                        <span class="muted small" id="task-counter"></span>
                     </div>
-
-                    <div>
-                        <label for="task-description">Leírás</label>
-                        <textarea id="task-description" name="description" rows="4"></textarea>
-                    </div>
-
-                    <div>
-                        <label for="task-status">Állapot</label>
-                        <select id="task-status" name="status">
-                            <option value="planned" selected>Tervezett</option>
+                    <div class="toolbar">
+                        <label class="sr-only" for="filter-search">Keresés</label>
+                        <input type="search" id="filter-search" placeholder="Keresés címben, leírásban...">
+                        <label class="sr-only" for="filter-status">Állapot szűrő</label>
+                        <select id="filter-status">
+                            <option value="all">Minden állapot</option>
+                            <option value="planned">Tervezett</option>
                             <option value="in-progress">Folyamatban</option>
                             <option value="completed">Kész</option>
                         </select>
-                    </div>
-
-                    <div>
-                        <label for="task-priority">Prioritás</label>
-                        <select id="task-priority" name="priority">
-                            <option value="Low">Alacsony</option>
+                        <label class="sr-only" for="filter-priority">Prioritás szűrő</label>
+                        <select id="filter-priority">
+                            <option value="all">Minden prioritás</option>
+                            <option value="High">Magas</option>
                             <option value="Normal">Normál</option>
-                            <option value="Hihg">Magas</option>
+                            <option value="Low">Alacsony</option>
                         </select>
                     </div>
-
-                    <button type="submit">Feladat hozzáadása</button>
-                </form>
-                <p id="feladat-uzenet" hidden></p>
-            </section>
-
-            <section>
-                <h3 id="feladatatok">Feladatlista</h3>
-                <ul id="feladatlista">
-                    <li>A feladatok itt jelennek majd meg.</li>
-                </ul>
-            </section>
+                    <ul class="task-list" id="task-list">
+                        <li class="empty-state"><span class="spinner dark"></span></li>
+                    </ul>
+                </section>
+            </div>
         </main>
     </div>
 
+    <script src="js/utils.js"></script>
     <script src="js/common.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
     <script src="js/tasks.js"></script>
 </body>
 </html>

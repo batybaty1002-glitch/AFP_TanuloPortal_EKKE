@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tanulási terv – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
+</head>
+<body data-requires-login="true" data-page="tanulasi-terv">
+    <div class="app">
+        <main class="content" id="main">
+            <header class="page-header">
+                <div>
+                    <h2>Tanulási terv</h2>
+                    <p>Az AI a feladataid prioritása, határideje és az órarended alapján személyre szabott tervet készít.</p>
+                </div>
+            </header>
+
+            <div class="layout-side">
+                <section class="card">
+                    <h3>Beállítások</h3>
+                    <p class="muted small" id="open-tasks-info"></p>
+                    <form id="plan-form" novalidate>
+                        <div class="field">
+                            <label for="plan-focus">Mire fókuszáljon a terv? (opcionális)</label>
+                            <textarea id="plan-focus" name="focusNote" rows="3" maxlength="500" placeholder="pl. Jövő héten ZH-m lesz adatbázisokból, esténként tudok tanulni."></textarea>
+                        </div>
+                        <div class="field">
+                            <label for="plan-days">Időtáv: <strong id="max-days-value">7 nap</strong></label>
+                            <input type="range" id="plan-days" name="maxDays" min="1" max="30" value="7" style="accent-color:var(--primary)">
+                        </div>
+                        <div class="field">
+                            <label class="checkbox"><input type="checkbox" name="includeCompleted"> Kész feladatok is (ismétléshez)</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block" id="plan-submit">Tanulási terv készítése</button>
+                        <p id="plan-message" hidden></p>
+                    </form>
+                </section>
+
+                <section class="card" id="plan-result-card" hidden>
+                    <h3>A te tanulási terved</h3>
+                    <div id="plan-result"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/studyplan.js"></script>
+</body>
+</html>

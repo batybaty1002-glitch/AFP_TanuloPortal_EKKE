@@ -3,58 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Főoldal - TanulóPortál</title>
+    <title>Főoldal – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
-<body>
-    <div>
-        <aside>
-            <header>
-                <h1>TanulóPortál</h1>
-            </header>
-
-            <nav>
-                <ul>
-                    <li><a href="fooldal.html">Főoldal</a></li>
-                    <li><a href="feladatok.html">Feladataim</a></li>
-                    <li><a href="kviz.html">AI-kvíz</a></li>
-                </ul>
-            </nav>
-
-            <footer>
-                <a href="bejelentkezes.html" id="kijelentkezes-link">Kijelentkezés</a>
-            </footer>
-        </aside>
-
-        <main>
-            <header>
-                <h2>Főoldal</h2>
-                <p>Üdvözlünk a TanulóPortálon!</p>
-            </header>
-
-            <section>
-                <h3 id="üdvözlés-címsor">Haladj a saját tempódban!</h3>
-                <p>Itt tekintheted a tanulási feladataidt, és AI segítségével kvízt is készíthetsz.</p>
+<body data-requires-login="true" data-page="fooldal">
+    <div class="app">
+        <main class="content" id="main">
+            <section class="hero-card">
+                <h2 id="greeting">Szia! 👋</h2>
+                <p>Kövesd a feladataidat, nézd meg az órarendedet, és gyakorolj AI-kvízekkel – minden egy helyen.</p>
+                <div class="hero-actions">
+                    <a class="btn" href="feladatok.html">Új feladat</a>
+                    <a class="btn btn-outline-light" href="kviz.html">AI-kvíz indítása</a>
+                    <a class="btn btn-outline-light" href="tanulasi-terv.html">Tanulási terv</a>
+                </div>
             </section>
 
-            <section>
-                <h3 id="áttekintés-címsor">Áttekintés</h3>
-                <div>
-                    <article>
-                        <h4>Feladataim</h4>
-                        <p>A tanulási feladataid megtekintése és kezelése.</p>
-                        <a href="feladatok.html">Ugrás a feladatokhoz</a>
-                    </article>
-                    <article>
-                        <h4>AI-kvíz</h4>
-                        <p>Készíts gyakorló kvízt egy általad válaszottt témából.</p>
-                        <a href="kviz.html">Kvíz készítése</a>
-                    </article>
+            <section class="grid grid-4" style="margin-top:1.25rem" aria-label="Statisztikák">
+                <div class="card stat-card">
+                    <div class="stat-icon indigo"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg></div>
+                    <div><div class="stat-value" id="stat-total">0</div><div class="stat-label">Összes feladat</div></div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon amber"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+                    <div><div class="stat-value" id="stat-progress">0</div><div class="stat-label">Folyamatban</div></div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></div>
+                    <div><div class="stat-value" id="stat-completed">0</div><div class="stat-label">Kész</div></div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-icon sky"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></div>
+                    <div><div class="stat-value" id="stat-overdue">0</div><div class="stat-label">Lejárt határidő</div></div>
+                </div>
+            </section>
+
+            <section class="card" style="margin-top:1.25rem">
+                <div class="card-header">
+                    <h3>Haladásod</h3>
+                    <strong id="completion-rate">0%</strong>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Elvégzett feladatok aránya"><span id="completion-bar" style="width:0%"></span></div>
+                <p class="muted small" id="completion-text" style="margin-top:.6rem"></p>
+            </section>
+
+            <section class="grid grid-2" style="margin-top:1.25rem">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Mai óráid · <span id="today-name"></span></h3>
+                        <a href="orarend.html" class="btn btn-ghost btn-sm">Órarend</a>
+                    </div>
+                    <ul class="mini-list" id="today-list"><li class="empty-state"><span class="spinner dark"></span></li></ul>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Közelgő feladatok</h3>
+                        <a href="feladatok.html" class="btn btn-ghost btn-sm">Összes</a>
+                    </div>
+                    <ul class="mini-list" id="upcoming-list"><li class="empty-state"><span class="spinner dark"></span></li></ul>
                 </div>
             </section>
         </main>
     </div>
 
+    <script src="js/utils.js"></script>
     <script src="js/common.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/dashboard.js"></script>
 </body>
 </html>

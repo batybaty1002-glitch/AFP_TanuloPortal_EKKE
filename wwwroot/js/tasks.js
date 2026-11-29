@@ -1,266 +1,211 @@
-// A feladatok betöltése, hozzáadása, módosítása és törlése.
+/*
+ * Feladatok: listázás, szűrés, létrehozás, szerkesztés, gyors állapotváltás, törlés.
+ */
+(function () {
+    "use strict";
 
-const taskForm = document.getElementById("feladat-űrlap");
-const taskList = document.getElementById("feladatlista");
-const taskMessage = document.getElementById("feladat-uzenet");
+    const esc = TP.escapeHtml;
 
-const statusLabels = {
-    planned: "Tervezett",
-    "in-progress": "Folyamatban",
-    completed: "Kész"
-};
+    const form = document.getElementById("task-form");
+    const formTitle = document.getElementById("task-form-title");
+    const submitButton = document.getElementById("task-submit");
+    const cancelButton = document.getElementById("task-cancel");
+    const formMessage = document.getElementById("task-message");
+    const list = document.getElementById("task-list");
+    const counter = document.getElementById("task-counter");
+    const searchInput = document.getElementById("filter-search");
+    const statusFilter = document.getElementById("filter-status");
+    const priorityFilter = document.getElementById("filter-priority");
 
-const priorityLabels = {
-    Low: "Alacsony",
-    Normal: "Normál",
-    High: "Magas"
-};
+    let tasks = [];
+    let editingId = null;
 
-function createTextElement(tagName, text, className = "") {
-    const element = document.createElement(tagName);
-    element.textContent = text;
-
-    if (className) {
-        element.className = className;
+    function readForm() {
+        return {
+            title: form.elements.title.value.trim(),
+            description: form.elements.description.value.trim(),
+            status: form.elements.status.value,
+            priority: form.elements.priority.value,
+            dueDate: form.elements.dueDate.value || null
+        };
     }
 
-    return element;
-}
+    function resetForm() {
+        editingId = null;
+        form.reset();
+        form.elements.status.value = "planned";
+        form.elements.priority.value = "Normal";
+        formTitle.textContent = "Új feladat";
+        submitButton.innerHTML = `${TP.icon("plus")}<span>Feladat hozzáadása</span>`;
+        cancelButton.hidden = true;
+        TP.hideMessage(formMessage);
+    }
 
-function createSelectField(labelText, name, options, selectedValue) {
-    const wrapper = document.createElement("div");
-    const label = document.createElement("label");
-    const select = document.createElement("select");
+    function startEdit(task) {
+        editingId = task.id;
+        form.elements.title.value = task.title || "";
+        form.elements.description.value = task.description || "";
+        form.elements.status.value = task.status || "planned";
+        form.elements.priority.value = task.priority || "Normal";
+        form.elements.dueDate.value = TP.toDateInputValue(task.dueDate);
+        formTitle.textContent = "Feladat szerkesztése";
+        submitButton.innerHTML = `${TP.icon("check")}<span>Mentés</span>`;
+        cancelButton.hidden = false;
+        TP.hideMessage(formMessage);
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+        form.elements.title.focus();
+    }
 
-    label.textContent = labelText;
-    select.name = name;
-    select.required = true;
+    function taskToInput(task, overrides = {}) {
+        return {
+            title: task.title,
+            description: task.description || "",
+            status: task.status,
+            priority: task.priority,
+            dueDate: TP.toDateInputValue(task.dueDate) || null,
+            ...overrides
+        };
+    }
 
-    options.forEach(function (option) {
-        const optionElement = document.createElement("option");
-        optionElement.value = option.value;
-        optionElement.textContent = option.label;
-        optionElement.selected = option.value === selectedValue;
-        select.appendChild(optionElement);
-    });
+    function renderTask(task) {
+        const completed = task.status === "completed";
+        const overdue = TP.isOverdue(task);
+        const due = task.dueDate
+            ? `<span class="badge ${overdue ? "badge-overdue" : ""}" title="${esc(TP.formatDate(task.dueDate))}">${TP.icon("clock")} ${esc(TP.formatDate(task.dueDate))} · ${esc(TP.dueLabel(task.dueDate))}</span>`
+            : "";
 
-    wrapper.append(label, select);
-    return { wrapper, select };
-}
+        return `
+            <li class="task-item ${completed ? "is-completed" : ""}" data-id="${task.id}">
+                <button type="button" class="task-check" data-action="toggle" aria-label="${completed ? "Visszaállítás nyitottra" : "Késznek jelölés"}" title="${completed ? "Visszaállítás nyitottra" : "Késznek jelölés"}">${TP.icon("check")}</button>
+                <div class="task-body">
+                    <h4 class="task-title">${esc(task.title)}</h4>
+                    ${task.description ? `<p class="task-desc">${esc(task.description)}</p>` : ""}
+                    <div class="task-meta">
+                        <span class="badge badge-${esc(task.status)}">${esc(TP.STATUS_LABELS[task.status] || task.status)}</span>
+                        <span class="badge badge-${esc(task.priority)}">Prioritás: ${esc(TP.PRIORITY_LABELS[task.priority] || task.priority)}</span>
+                        ${due}
+                    </div>
+                </div>
+                <div class="task-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" data-action="edit" aria-label="Módosítás">${TP.icon("edit")}<span>Módosítás</span></button>
+                    <button type="button" class="btn btn-danger btn-sm" data-action="delete" aria-label="Törlés">${TP.icon("trash")}<span>Törlés</span></button>
+                </div>
+            </li>`;
+    }
 
-function createEditForm(task) {
-    const form = document.createElement("form");
-    form.className = "feladat-szerkeszto-urlap";
+    function render() {
+        const filtered = TP.filterTasks(tasks, {
+            search: searchInput.value,
+            status: statusFilter.value,
+            priority: priorityFilter.value
+        });
 
-    const titleWrapper = document.createElement("div");
-    const titleLabel = document.createElement("label");
-    const titleInput = document.createElement("input");
-    titleLabel.textContent = "Feladat címe";
-    titleInput.type = "text";
-    titleInput.id = `edit-title-${task.id}`;
-    titleLabel.htmlFor = titleInput.id;
-    titleInput.name = "title";
-    titleInput.value = task.title || "";
-    titleInput.required = true;
-    titleWrapper.append(titleLabel, titleInput);
+        const stats = TP.taskStats(tasks);
+        counter.textContent = `${filtered.length} / ${stats.total} feladat · ${stats.completed} kész`;
 
-    const descriptionWrapper = document.createElement("div");
-    const descriptionLabel = document.createElement("label");
-    const descriptionInput = document.createElement("textarea");
-    descriptionLabel.textContent = "Leírás";
-    descriptionInput.id = `edit-description-${task.id}`;
-    descriptionLabel.htmlFor = descriptionInput.id;
-    descriptionInput.name = "description";
-    descriptionInput.rows = 3;
-    descriptionInput.value = task.description || "";
-    descriptionWrapper.append(descriptionLabel, descriptionInput);
+        if (tasks.length === 0) {
+            list.innerHTML = `<li class="empty-state"><div class="empty-icon">📝</div>Még nincs feladatod. Vegyél fel egyet a bal oldali űrlappal!</li>`;
+            return;
+        }
 
-    const statusField = createSelectField("Állapot", "status", [
-        { value: "planned", label: "Tervezett" },
-        { value: "in-progress", label: "Folyamatban" },
-        { value: "completed", label: "Kész" }
-    ], task.status);
+        if (filtered.length === 0) {
+            list.innerHTML = `<li class="empty-state"><div class="empty-icon">🔍</div>Nincs a szűrésnek megfelelő feladat.</li>`;
+            return;
+        }
 
-    const priorityField = createSelectField("Prioritás", "priority", [
-        { value: "Low", label: "Alacsony" },
-        { value: "Normal", label: "Normál" },
-        { value: "High", label: "Magas" }
-    ], task.priority);
+        list.innerHTML = filtered.map(renderTask).join("");
+    }
 
-    const buttonWrapper = document.createElement("div");
-    const saveButton = document.createElement("button");
-    const cancelButton = document.createElement("button");
-    saveButton.type = "submit";
-    saveButton.textContent = "Mentés";
-    cancelButton.type = "button";
-    cancelButton.textContent = "Mégse";
-    buttonWrapper.append(saveButton, cancelButton);
-
-    const editMessage = document.createElement("p");
-    editMessage.hidden = true;
-
-    form.append(
-        titleWrapper,
-        descriptionWrapper,
-        statusField.wrapper,
-        priorityField.wrapper,
-        buttonWrapper,
-        editMessage
-    );
-
-    cancelButton.addEventListener("click", function () {
-        loadTasks();
-    });
+    async function loadTasks() {
+        try {
+            tasks = await TP.apiRequest("/api/tasks") || [];
+            render();
+        } catch (error) {
+            list.innerHTML = `<li class="empty-state">A feladatokat nem sikerült betölteni.</li>`;
+            TP.toast(error.message, "error");
+        }
+    }
 
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
-        saveButton.disabled = true;
+        TP.hideMessage(formMessage);
 
-        const updatedTask = {
-            id: task.id,
-            title: titleInput.value.trim(),
-            description: descriptionInput.value.trim(),
-            status: statusField.select.value,
-            priority: priorityField.select.value
-        };
-
-        try {
-            await apiRequest(`/api/tasks/${task.id}`, {
-                method: "PUT",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(updatedTask)
-            });
-
-            hideMessage(taskMessage);
-            await loadTasks();
-            showMessage(taskMessage, "A feladat módosítása sikerült.", "success");
-        } catch (error) {
-            showMessage(editMessage, error.message, "error");
-        } finally {
-            saveButton.disabled = false;
-        }
-    });
-
-    return form;
-}
-
-function createTaskElement(task) {
-    const listItem = document.createElement("li");
-    const details = document.createElement("div");
-    details.className = "feladat-adatok";
-
-    details.appendChild(createTextElement("h4", task.title || "Névtelen feladat"));
-
-    if (task.description) {
-        details.appendChild(createTextElement("p", task.description));
-    }
-
-    const statusText = statusLabels[task.status] || task.status || "Nincs megadva";
-    const priorityText = priorityLabels[task.priority] || task.priority || "Nincs megadva";
-    details.appendChild(createTextElement("p", `Állapot: ${statusText}`));
-    details.appendChild(createTextElement("p", `Prioritás: ${priorityText}`));
-
-    const buttonWrapper = document.createElement("div");
-    const editButton = document.createElement("button");
-    const deleteButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.textContent = "Módosítás";
-    deleteButton.type = "button";
-    deleteButton.textContent = "Törlés";
-    buttonWrapper.append(editButton, deleteButton);
-    details.appendChild(buttonWrapper);
-
-    editButton.addEventListener("click", function () {
-        listItem.replaceChildren(createEditForm(task));
-    });
-
-    deleteButton.addEventListener("click", async function () {
-        const shouldDelete = window.confirm(`Biztosan törlöd ezt a feladatot: ${task.title}?`);
-
-        if (!shouldDelete) {
+        const data = readForm();
+        if (!data.title) {
+            TP.showMessage(formMessage, "A feladat címe kötelező.", "error");
             return;
         }
 
-        deleteButton.disabled = true;
-
+        TP.setLoading(submitButton, true, editingId ? "Mentés..." : "Hozzáadás...");
         try {
-            await apiRequest(`/api/tasks/${task.id}`, {
-                method: "DELETE"
-            });
-
+            if (editingId) {
+                await TP.apiRequest(`/api/tasks/${editingId}`, { method: "PUT", json: data });
+                TP.toast("A feladat módosítása sikerült.", "success");
+            } else {
+                await TP.apiRequest("/api/tasks", { method: "POST", json: data });
+                TP.toast("A feladat hozzáadása sikerült.", "success");
+            }
+            TP.setLoading(submitButton, false);
+            resetForm();
             await loadTasks();
-            showMessage(taskMessage, "A feladat törlése sikerült.", "success");
         } catch (error) {
-            showMessage(taskMessage, error.message, "error");
-            deleteButton.disabled = false;
+            TP.setLoading(submitButton, false);
+            TP.showMessage(formMessage, error.message, "error");
         }
     });
 
-    listItem.appendChild(details);
-    return listItem;
-}
+    cancelButton.addEventListener("click", resetForm);
 
-async function loadTasks() {
-    taskList.replaceChildren(createTextElement("li", "Feladatok betöltése..."));
-    hideMessage(taskMessage);
+    list.addEventListener("click", async function (event) {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
 
-    try {
-        const tasks = await apiRequest("/api/tasks");
-        taskList.replaceChildren();
+        const item = button.closest(".task-item");
+        const task = tasks.find(t => t.id === Number(item.dataset.id));
+        if (!task) return;
 
-        if (!Array.isArray(tasks) || tasks.length === 0) {
-            taskList.appendChild(createTextElement("li", "Még nincs feladatod. Adj hozzá egyet a fenti űrlappal!"));
+        const action = button.dataset.action;
+
+        if (action === "edit") {
+            startEdit(task);
             return;
         }
 
-        tasks.forEach(function (task) {
-            taskList.appendChild(createTaskElement(task));
-        });
-    } catch (error) {
-        taskList.replaceChildren(createTextElement("li", "A feladatokat nem sikerült betölteni."));
-        showMessage(taskMessage, error.message, "error");
-    }
-}
+        if (action === "toggle") {
+            const newStatus = task.status === "completed" ? "planned" : "completed";
+            button.disabled = true;
+            try {
+                await TP.apiRequest(`/api/tasks/${task.id}`, { method: "PUT", json: taskToInput(task, { status: newStatus }) });
+                task.status = newStatus;
+                render();
+                TP.toast(newStatus === "completed" ? "Szép munka! A feladat kész. ✅" : "A feladat újra nyitott.", "success");
+            } catch (error) {
+                TP.toast(error.message, "error");
+                button.disabled = false;
+            }
+            return;
+        }
 
-if (taskForm && taskList && sessionStorage.getItem("tanuloportalFelhasznalo")) {
-    taskForm.addEventListener("submit", async function (event) {
-        event.preventDefault();
-        hideMessage(taskMessage);
-
-        const submitButton = taskForm.querySelector('button[type="submit"]');
-        const newTask = {
-            title: taskForm.elements.title.value.trim(),
-            description: taskForm.elements.description.value.trim(),
-            status: taskForm.elements.status.value,
-            priority: taskForm.elements.priority.value
-        };
-
-        submitButton.disabled = true;
-        submitButton.textContent = "Hozzáadás...";
-
-        try {
-            await apiRequest("/api/tasks", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(newTask)
-            });
-
-            taskForm.reset();
-            taskForm.elements.status.value = "planned";
-            taskForm.elements.priority.value = "Normal";
-            await loadTasks();
-            showMessage(taskMessage, "A feladat hozzáadása sikerült.", "success");
-        } catch (error) {
-            showMessage(taskMessage, error.message, "error");
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "Feladat hozzáadása";
+        if (action === "delete") {
+            if (!window.confirm(`Biztosan törlöd ezt a feladatot: „${task.title}”?`)) return;
+            button.disabled = true;
+            try {
+                await TP.apiRequest(`/api/tasks/${task.id}`, { method: "DELETE" });
+                if (editingId === task.id) resetForm();
+                tasks = tasks.filter(t => t.id !== task.id);
+                render();
+                TP.toast("A feladat törlése sikerült.", "success");
+            } catch (error) {
+                TP.toast(error.message, "error");
+                button.disabled = false;
+            }
         }
     });
 
-    loadTasks();
-}
+    [searchInput, statusFilter, priorityFilter].forEach(el => el.addEventListener("input", render));
+
+    TP.whenReady(function () {
+        resetForm();
+        loadTasks();
+    });
+})();

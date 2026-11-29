@@ -3,59 +3,72 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI-kvíz - TanulóPortál</title>
+    <title>AI-kvíz – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
-<body>
-    <div>
-        <aside>
-            <header>
-                <h1>TanulóPortál</h1>
+<body data-requires-login="true" data-page="kviz">
+    <div class="app">
+        <main class="content" id="main">
+            <header class="page-header">
+                <div>
+                    <h2>AI-kvíz</h2>
+                    <p>Gyakorolj mesterséges intelligencia által generált kérdésekkel – egy témából vagy a saját jegyzetedből.</p>
+                </div>
             </header>
 
-            <nav>
-                <ul>
-                    <li><a href="fooldal.html">Főoldal</a></li>
-                    <li><a href="feladatok.html">Feladataim</a></li>
-                    <li><a href="kviz.html">AI-kvíz</a></li>
-                </ul>
-            </nav>
+            <section class="card">
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab active" role="tab" data-tab="topic" aria-selected="true">✏️ Témából</button>
+                    <button type="button" class="tab" role="tab" data-tab="file" aria-selected="false">📄 Tananyagból</button>
+                </div>
 
-            <footer>
-                <a href="bejelentkezes.html">Kijelentkezés</a>
-            </footer>
-        </aside>
-
-        <main>
-            <header>
-                <h2>Kvíz</h2>
-                <p>Adj meg egy témát, és készíts gyakorló kvízt.</p>
-            </header>
-
-            <section>
-                <h3 id="kvízbeállítások">Kvíz beállítása</h3>
-
-                <form id="kvízűrlap">
-                    <div>
-                        <label for="quiz-topic">Kvíz témája</label>
-                        <input type="text" id="quiz-topic" name="topic" placeholder="Például:" required>
+                <form id="quiz-topic-form" novalidate>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="quiz-topic">Kvíz témája *</label>
+                            <input type="text" id="quiz-topic" name="topic" maxlength="200" required placeholder="pl. SQL JOIN műveletek">
+                        </div>
+                        <div class="field">
+                            <label for="question-count">Kérdések száma (1–10)</label>
+                            <input type="number" id="question-count" name="questionCount" min="1" max="10" value="5" required>
+                        </div>
                     </div>
-
-                    <div>
-                        <label for="question-count">Kérdések száma (1–10)</label>
-                        <input type="number" id="question-count" name="questionCount" min="1" max="10" value="3" required>
-                    </div>
-
-                    <button type="button" id="generate-quiz-button">Kvíz generálása</button>
+                    <button type="submit" class="btn btn-primary" id="generate-quiz-button">Kvíz generálása</button>
                 </form>
+
+                <form id="quiz-file-form" novalidate hidden>
+                    <div class="field">
+                        <span class="label" style="font-weight:600;font-size:.88rem">Tananyag (PDF, PPTX, DOCX, TXT, MD – max. 10 MB) *</span>
+                        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Fájl kiválasztása">
+                            <div style="font-size:1.8rem">📤</div>
+                            <div><strong>Kattints</strong> vagy húzd ide a fájlt</div>
+                            <div class="file-name" id="file-name"></div>
+                        </div>
+                        <input type="file" id="quiz-file" name="file" accept=".pdf,.pptx,.docx,.txt,.md" hidden>
+                    </div>
+                    <div class="field" style="max-width:260px">
+                        <label for="file-question-count">Kérdések száma (1–10)</label>
+                        <input type="number" id="file-question-count" name="questionCount" min="1" max="10" value="5" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="generate-file-quiz-button">Kvíz generálása a tananyagból</button>
+                </form>
+
+                <p id="quiz-settings-message" hidden></p>
             </section>
 
-            <section>
-                <h3 id="quiz-results-heading">Kvíz</h3>
-                <div id="quiz-results">
-                    <p>A generált kérdések itt jelennek majd meg.</p>
-                </div>
+            <section class="card" id="quiz-results-card" hidden>
+                <h3 id="quiz-results-title">Kvíz</h3>
+                <div id="quiz-results"></div>
             </section>
         </main>
     </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/quiz.js"></script>
 </body>
 </html>

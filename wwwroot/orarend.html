@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Órarend – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
+</head>
+<body data-requires-login="true" data-page="orarend">
+    <div class="app">
+        <main class="content" id="main">
+            <header class="page-header">
+                <div>
+                    <h2>Órarend</h2>
+                    <p id="week-summary">Heti óráid egy helyen. Kattints egy órára a szerkesztéshez.</p>
+                </div>
+                <label class="checkbox"><input type="checkbox" id="show-weekend"> Hétvége megjelenítése</label>
+            </header>
+
+            <div class="layout-timetable">
+                <section class="card" aria-label="Heti órarend">
+                    <div class="week-grid" id="week-grid">
+                        <div class="empty-state"><span class="spinner dark"></span></div>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h3 id="lesson-form-title">Új óra</h3>
+                    <form id="lesson-form" novalidate>
+                        <div class="lesson-form-grid">
+                            <div class="field span-2">
+                                <label for="lesson-subject">Tantárgy *</label>
+                                <input type="text" id="lesson-subject" name="subjectName" maxlength="100" required placeholder="pl. Adatbázisok">
+                            </div>
+                            <div class="field">
+                                <label for="lesson-day">Nap *</label>
+                                <select id="lesson-day" name="dayOfWeek">
+                                    <option value="1">Hétfő</option>
+                                    <option value="2">Kedd</option>
+                                    <option value="3">Szerda</option>
+                                    <option value="4">Csütörtök</option>
+                                    <option value="5">Péntek</option>
+                                    <option value="6">Szombat</option>
+                                    <option value="7">Vasárnap</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="lesson-color">Szín</label>
+                                <div class="color-swatches">
+                                    <div class="color-swatches" id="color-swatches"></div>
+                                    <input type="color" id="lesson-color" name="color" value="#6366F1" aria-label="Egyéni szín">
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="lesson-start">Kezdés *</label>
+                                <input type="time" id="lesson-start" name="startTime" required>
+                            </div>
+                            <div class="field">
+                                <label for="lesson-end">Befejezés *</label>
+                                <input type="time" id="lesson-end" name="endTime" required>
+                            </div>
+                            <div class="field">
+                                <label for="lesson-room">Terem</label>
+                                <input type="text" id="lesson-room" name="room" maxlength="50" placeholder="pl. A-101">
+                            </div>
+                            <div class="field">
+                                <label for="lesson-teacher">Oktató</label>
+                                <input type="text" id="lesson-teacher" name="teacher" maxlength="100" placeholder="pl. Dr. Kovács">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="lesson-submit">Óra hozzáadása</button>
+                            <button type="button" class="btn" id="lesson-cancel" hidden>Mégse</button>
+                            <button type="button" class="btn btn-danger" id="lesson-delete" hidden>Törlés</button>
+                        </div>
+                        <p id="lesson-message" hidden></p>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/timetable.js"></script>
+</body>
+</html>
