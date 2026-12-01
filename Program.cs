@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using TanuloPortal.Data;
 using TanuloPortal.Models;
 using TanuloPortal.Services;
@@ -9,10 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---------- Adatbázis (SQLite + EF Core) ----------
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options
-        .UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=tanuloportal.db")
-        // A migrációs snapshot kézzel karbantartott részei miatt ne álljon le az app egy figyelmeztetés miatt.
-        .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=tanuloportal.db"));
 
 // ---------- Hitelesítés (cookie alapú bejelentkezés) ----------
 builder.Services
@@ -48,8 +45,31 @@ builder.Services.AddHttpClient<IAiService, AiService>(client =>
     client.Timeout = TimeSpan.FromSeconds(90);
 });
 
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services
+    .AddControllers(options =>
+    {
+        // A nem nullázható string mezők ne kapjanak automatikus (angol üzenetű) [Required] ellenőrzést;
+        // a kötelező mezőket a DTO-k magyar üzenetű [Required] attribútumai jelölik.
+        options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    })
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Egységes, magyar nyelvű 400-as válasz validációs és formátumhibákra.
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(entry => entry.Value is { Errors.Count: > 0 })
+                .ToDictionary(
+                    entry => string.IsNullOrEmpty(entry.Key) ? "request" : entry.Key,
+                    entry => entry.Value!.Errors.Select(e => TranslateModelError(entry.Key, e.ErrorMessage)).Distinct().ToArray());
+
+            return new BadRequestObjectResult(new ValidationProblemDetails(errors)
+            {
+                Title = "Érvénytelen adatok.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -64,7 +84,6 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
 }
@@ -72,12 +91,50 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();   // a "/" kérésre az index.html töltődik be
 app.UseStaticFiles();
 
+// A routing a statikus fájlok UTÁN jön, hogy a lenti „minden más cím” (fallback) útvonal
+// ne nyelje el a létező HTML/CSS/JS fájlokat.
+app.UseRouting();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
+// Ismeretlen cím: API-nál JSON hibaüzenet, oldalaknál a 404.html.
+app.MapFallback("{*path}", async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status404NotFound;
+
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        await context.Response.WriteAsJsonAsync(new { message = "A kért végpont nem található." });
+        return;
+    }
+
+    var notFoundPage = Path.Combine(app.Environment.WebRootPath ?? "wwwroot", "404.html");
+    if (File.Exists(notFoundPage))
+    {
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(notFoundPage);
+    }
+});
+
 app.Run();
+
+// A keretrendszer angol nyelvű formátumhibáinak magyarítása (a DTO-k saját üzenetei változatlanok maradnak).
+static string TranslateModelError(string key, string message)
+{
+    if (string.IsNullOrWhiteSpace(message))
+        return "Érvénytelen érték.";
+    if (message.Contains("non-empty request body", StringComparison.OrdinalIgnoreCase))
+        return "Hiányzik a kérés törzse.";
+    if (key.StartsWith('$') || message.Contains("JSON", StringComparison.OrdinalIgnoreCase)
+        || message.Contains("could not be converted", StringComparison.OrdinalIgnoreCase))
+        return "Érvénytelen formátumú adat.";
+    if (message.Contains("field is required", StringComparison.OrdinalIgnoreCase))
+        return "Hiányzó kötelező mező.";
+    return message;
+}
 
 // A WebApplicationFactory alapú integrációs tesztekhez szükséges.
 public partial class Program { }
