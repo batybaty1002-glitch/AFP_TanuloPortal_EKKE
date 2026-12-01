@@ -87,7 +87,7 @@ AFP_TanuloPortal_EKKE/
 ├── Tesztelés/
 │   ├── Backend teszt/      xUnit integrációs és egységtesztek
 │   └── Frontend teszt/     Node.js egységtesztek, Playwright E2E tesztek, mock szerver
-├── docs/                   Dokumentáció (változásnapló, bugriport, API, tesztelés)
+├── docs/                   Dokumentáció (rendszerterv, funkc. specifikáció, bugriport, API, tesztelés, ábrák)
 ├── Program.cs              Alkalmazás belépési pontja, szolgáltatások beállítása
 └── TanuloPortal.csproj
 ```
@@ -127,6 +127,8 @@ npm run test:e2e:mock    # böngészős tesztek .NET nélkül, mock szerverrel
 
 ## Dokumentáció
 
+- [Rendszerterv](docs/Rendszerterv.md)
+- [Funkcionális specifikáció](docs/Funkcionalis_specifikacio.md)
 - [Változásnapló – részletes leírás minden módosításról](docs/Valtozasnaplo.md)
 - [Bugriport](docs/Bugriport.md)
 - [API dokumentáció](docs/API_dokumentacio.md)
