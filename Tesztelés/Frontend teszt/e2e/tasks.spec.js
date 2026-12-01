@@ -25,7 +25,7 @@ test.describe("Feladatok kezelése", () => {
         await expect(page.locator(".toast.success")).toContainText("hozzáadása sikerült");
     });
 
-    test("a „Magas” prioritás helyesen „High” értékkel mentődik (BUG-03 regresszió)", async ({ page }) => {
+    test("a „Magas” prioritás helyesen „High” értékkel mentődik (BUG-10 regresszió)", async ({ page }) => {
         await page.goto("/feladatok.html");
         await page.getByLabel("Feladat címe *").fill("Prioritás teszt");
         await page.getByLabel("Prioritás", { exact: true }).selectOption({ label: "Magas" });

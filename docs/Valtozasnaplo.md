@@ -4,7 +4,7 @@
 **Kiinduló állapot:** a `main` ág (3 migráció, backend API-k nagyrészt készen, a frontend félkész)
 **Cél:** a hibák kijavítása, a hiányzó funkciók befejezése, modern felület, automatizált tesztek, dokumentáció.
 
-Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azonosítói (BUG-xx) a [Bugriport](Bugriport.md)-ra hivatkoznak.
+Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azonosítói (BUG-xx) a [Bugriport](Bugriport.md)-ra hivatkoznak. A 2.0-ban javított hibák a BUG-08 – BUG-32 azonosítót kapták, mert a bugriport elején a korábban, fejlesztés közben talált BUG-01 – BUG-07 áll.
 
 ---
 
@@ -46,7 +46,7 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
    ```bash
    git rm --cached tanuloportal.db
    ```
-   Az adatbázisfájl ezentúl nincs verziókövetésben (BUG-18). Vigyázat: a többiek gépén a következő pullnál a fájl törlődik. Az app induláskor automatikusan létrehoz egy új, üres adatbázist, tehát mindenkinek újra kell regisztrálnia.
+   Az adatbázisfájl ezentúl nincs verziókövetésben (BUG-25). Vigyázat: a többiek gépén a következő pullnál a fájl törlődik. Az app induláskor automatikusan létrehoz egy új, üres adatbázist, tehát mindenkinek újra kell regisztrálnia.
 2. **AI-kulcs beállítása** (mindenkinek, aki az AI-t használja):
    ```bash
    dotnet user-secrets set "GroqSettings:ApiKey" "gsk_..."
@@ -59,29 +59,29 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
 ## 3. Backend – konfiguráció
 
 ### `Program.cs` (átírva)
-- **Törölve:** a projektsablon `weatherforecast` kódja és a második, elérhetetlen `app.Run()` (BUG-04).
+- **Törölve:** a projektsablon `weatherforecast` kódja és a második, elérhetetlen `app.Run()` (BUG-11).
 - **Új:** cookie-alapú hitelesítés (`AddAuthentication().AddCookie(...)`):
   - cookie neve `TanuloPortal.Auth`, `HttpOnly`, `SameSite=Strict` (CSRF-védelem), 7 napos csúszó lejárat;
   - API-hívásnál nincs átirányítás a login oldalra, hanem **401 / 403** a válasz (`OnRedirectToLogin`, `OnRedirectToAccessDenied`).
 - **Új:** `app.UseAuthentication()` és `app.UseAuthorization()` a pipeline-ban.
-- **Új:** az AI-szolgáltatás typed HttpClientként kerül regisztrálásra (`AddHttpClient<IAiService, AiService>`), alapcímmel és 90 mp időkorláttal (BUG-11). A beállítások `IOptions<GroqSettings>`-ből jönnek.
+- **Új:** az AI-szolgáltatás typed HttpClientként kerül regisztrálásra (`AddHttpClient<IAiService, AiService>`), alapcímmel és 90 mp időkorláttal (BUG-18). A beállítások `IOptions<GroqSettings>`-ből jönnek.
 - **Új:** induláskor `db.Database.Migrate()`, vagyis az adatbázis automatikusan létrejön és frissül.
-- **Új:** `PendingModelChangesWarning` figyelmen kívül hagyása, hogy egy kisebb snapshot-eltérés ne állítsa le az appot (BUG-05).
-- **Változás:** a Swagger és az OpenAPI csak fejlesztői módban érhető el (BUG-24).
+- **Új:** `PendingModelChangesWarning` figyelmen kívül hagyása, hogy egy kisebb snapshot-eltérés ne állítsa le az appot (BUG-12).
+- **Változás:** a Swagger és az OpenAPI csak fejlesztői módban érhető el (BUG-31).
 - **Új:** `public partial class Program { }` a sor végén, a `WebApplicationFactory` alapú tesztekhez.
 
 ### `Properties/launchSettings.json` (új)
-- A `dotnet run` **Development** módban indul a `http://localhost:5024` címen, és megnyitja a böngészőt (BUG-24).
+- A `dotnet run` **Development** módban indul a `http://localhost:5024` címen, és megnyitja a böngészőt (BUG-31).
 
 ### `TanuloPortal.csproj`
 - `UserSecretsId`: így használható a `dotnet user-secrets` az API-kulcshoz.
 - `DefaultItemExcludes` += `Tesztelés/**`: a tesztprojektek kódja nem fordul bele a webalkalmazásba. Ez kötelező, mert a `Tesztelés` mappa a projektmappán belül van.
 
 ### `appsettings.json`
-- `GroqSettings:ApiKey` értéke `""` lett a félrevezető `"API_KEY"` helyett (BUG-12). A valódi kulcs helye a user-secrets.
+- `GroqSettings:ApiKey` értéke `""` lett a félrevezető `"API_KEY"` helyett (BUG-19). A valódi kulcs helye a user-secrets.
 
 ### `.gitignore`
-- Új kizárások: `*.db`, `*.db-shm`, `*.db-wal`, `.vs/`, `*.user`, `appsettings.Local.json`, `node_modules/`, `test-results/`, `playwright-report/` (BUG-18).
+- Új kizárások: `*.db`, `*.db-shm`, `*.db-wal`, `.vs/`, `*.user`, `appsettings.Local.json`, `node_modules/`, `test-results/`, `playwright-report/` (BUG-25).
 
 ### `TanuloPortal.http`
 - A nem létező `weatherforecast` helyett valódi példakérések: regisztráció, bejelentkezés, `me`, feladatok, órarend, AI-kvíz, kijelentkezés.
@@ -91,7 +91,7 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
 ## 4. Backend – modellek és adatbázis
 
 ### `Models/TaskItem.cs`
-- **Új mezők:** `DueDate` (határidő, `DateTime?`) és `UserId` (tulajdonos), BUG-08, BUG-25.
+- **Új mezők:** `DueDate` (határidő, `DateTime?`) és `UserId` (tulajdonos), BUG-15, BUG-32.
 - XML-dokumentáció az engedélyezett `Status` / `Priority` értékekhez.
 
 ### `Models/TimeTableItem.cs`
@@ -101,13 +101,13 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
 ### `Models/TaskInput.cs` (új)
 - A kliens által küldhető feladatadatok: `Title`, `Description`, `Status`, `Priority`, `DueDate`.
 - Validáció magyar üzenetekkel: kötelező cím (max. 200), leírás max. 2000, `Status` ∈ {planned, in-progress, completed}, `Priority` ∈ {Low, Normal, High}.
-- Az `Id` és a `UserId` szándékosan **nincs** benne, így nincs overposting (BUG-09).
+- Az `Id` és a `UserId` szándékosan **nincs** benne, így nincs overposting (BUG-16).
 
 ### `Models/TimeTableInput.cs` (új)
 - A kliens által küldhető óraadatok, validációval: tantárgy kötelező, nap 1–7, időpont `ÓÓ:PP` regexszel, terem és oktató hosszkorláttal, szín `#RRGGBB`.
 
 ### `Models/UserRegister.cs`
-- DataAnnotations: felhasználónév 3–30 karakter, engedélyezett karakterek; érvényes e-mail; jelszó legalább 6 karakter (BUG-07).
+- DataAnnotations: felhasználónév 3–30 karakter, engedélyezett karakterek; érvényes e-mail; jelszó legalább 6 karakter (BUG-14).
 
 ### `Models/UserLogin.cs`
 - `[Required]` attribútumok magyar üzenettel. A `Username` mezőbe e-mail-cím is írható.
@@ -127,9 +127,9 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
 
 ### `Data/AppDbContext.cs`
 - Új `OnModelCreating`:
-  - egyedi index a `Users.Username` és a `Users.Email` mezőn (BUG-23);
+  - egyedi index a `Users.Username` és a `Users.Email` mezőn (BUG-30);
   - index a `Tasks.UserId` és a `TimetableItems.UserId` mezőn;
-  - `TimeTableItem` → `ToTable("TimetableItems")`, mert a meglévő tábla ezen a néven jött létre (BUG-05).
+  - `TimeTableItem` → `ToTable("TimetableItems")`, mert a meglévő tábla ezen a néven jött létre (BUG-12).
 
 ### `Extensions/ClaimsPrincipalExtensions.cs` (új)
 - `User.GetUserId()`: a bejelentkezett felhasználó azonosítója a cookie claimjéből.
@@ -138,14 +138,14 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
 Lépések:
 1. `Tasks.UserId` (INTEGER, NOT NULL, alapérték 0), `Tasks.DueDate` (TEXT, NULL), `TimetableItems.UserId`.
 2. **Adatmentés:** a meglévő, gazdátlan feladatok és órák az **első regisztrált felhasználóhoz** kerülnek (`UPDATE … SET UserId = (SELECT MIN(Id) FROM Users)`), így nem vesznek el.
-3. **Adatjavítás:** `UPDATE Tasks SET Priority = 'High' WHERE Priority = 'Hihg'` (BUG-03).
+3. **Adatjavítás:** `UPDATE Tasks SET Priority = 'High' WHERE Priority = 'Hihg'` (BUG-10).
 4. Indexek: `IX_Tasks_UserId`, `IX_TimetableItems_UserId`, egyedi `IX_Users_Email` és `IX_Users_Username`.
 5. `Down()`: minden lépés visszavonható.
 
 Az SQL-lépéseket régi adatokat tartalmazó SQLite adatbázison ellenőriztem.
 
 ### `Migrations/AppDbContextModelSnapshot.cs`
-- Frissítve az új modellre, a helyes `TanuloPortal.Models.TimeTableItem` entitásnévvel (BUG-05).
+- Frissítve az új modellre, a helyes `TanuloPortal.Models.TimeTableItem` entitásnévvel (BUG-12).
 
 ---
 
@@ -167,9 +167,9 @@ Az SQL-lépéseket régi adatokat tartalmazó SQLite adatbázison ellenőriztem.
 - **`GET me`** (új, `[Authorize]`): a bejelentkezett felhasználó adatai. Ha a cookie egy már nem létező felhasználóra mutat, kilépteti és 401-et ad.
 
 ### `Controllers/TasksController.cs`
-- `[Authorize]` az egész controlleren (BUG-06).
-- Minden művelet csak a saját feladatokon dolgozik (`UserId` szűrés), más feladatára **404** (BUG-08).
-- `POST` és `PUT` a `TaskInput`-ot fogadja; a szerver másolja át a mezőket, levágja a szóközöket, és beállítja az alapértékeket (BUG-09).
+- `[Authorize]` az egész controlleren (BUG-13).
+- Minden művelet csak a saját feladatokon dolgozik (`UserId` szűrés), más feladatára **404** (BUG-15).
+- `POST` és `PUT` a `TaskInput`-ot fogadja; a szerver másolja át a mezőket, levágja a szóközöket, és beállítja az alapértékeket (BUG-16).
 - **Új:** `GET /api/tasks/{id}`. A `CreatedAtAction` erre mutat, így a `Location` fejléc helyes (korábban a listára mutatott).
 - **Rendezés:** előbb a nyitott feladatok, határidő szerint (a határidő nélküliek utánuk), a kész feladatok a végén.
 - A `PUT` már nem `EntityState.Modified`-dal ment, hanem betölti a saját feladatot és módosítja; így a `DbUpdateConcurrencyException` ág sem kell.
@@ -177,7 +177,7 @@ Az SQL-lépéseket régi adatokat tartalmazó SQLite adatbázison ellenőriztem.
 ### `Controllers/TimeTableController.cs`
 - `[Authorize]` és felhasználónkénti szűrés.
 - `TimeTableInput` bemenet.
-- **Új ellenőrzések** (BUG-19):
+- **Új ellenőrzések** (BUG-26):
   - a befejezés legyen a kezdés után (400);
   - ütközés a felhasználó ugyanazon a napján lévő óráival (409, az ütköző óra nevével és idejével). Szerkesztésnél az óra önmagával nem ütközik.
 - **Új:** `GET /api/timetable/{id}`, erre mutat a `CreatedAtAction`.
@@ -185,22 +185,22 @@ Az SQL-lépéseket régi adatokat tartalmazó SQLite adatbázison ellenőriztem.
 
 ### `Controllers/AiController.cs`
 - `[Authorize]`.
-- Egységes hibakezelés (`RunAsync<T>`): az `AiServiceException` üzenete és státuszkódja megy a kliensnek, minden más kivételt a szerver **naplóz**, a kliens pedig általános üzenetet kap (BUG-10).
+- Egységes hibakezelés (`RunAsync<T>`): az `AiServiceException` üzenete és státuszkódja megy a kliensnek, minden más kivételt a szerver **naplóz**, a kliens pedig általános üzenetet kap (BUG-17).
 - `generate-quiz`: a téma hossza legfeljebb 200 karakter.
 - `generate-quiz-from-file`:
   - legfeljebb **10 MB** (`RequestSizeLimit` és ellenőrzés);
   - sérült vagy jelszóval védett fájlnál érthető 400-as hibaüzenet;
   - a visszatérési típus `ActionResult<QuizResponse>` (Swaggerben is látszik).
-- `generate-study-plan`: a bejelentkezett felhasználó azonosítóját adja át a szolgáltatásnak (BUG-22).
+- `generate-study-plan`: a bejelentkezett felhasználó azonosítóját adja át a szolgáltatásnak (BUG-29).
 
 ---
 
 ## 6. Backend – szolgáltatások
 
 ### `Services/AiService.cs` (átírva)
-- Typed `HttpClient` (`IHttpClientFactory`), `IOptions<GroqSettings>`, `ILogger` (BUG-11).
+- Typed `HttpClient` (`IHttpClientFactory`), `IOptions<GroqSettings>`, `ILogger` (BUG-18).
 - Egyetlen közös `SendChatAsync` metódus a korábbi két, szinte azonos (`SendGroqQuizRequestAsync`, `SendGroqStudyPlanRequestAsync`) helyett.
-- **Hibakezelés** (BUG-12), mindegyik magyar `AiServiceException` üzenettel:
+- **Hibakezelés** (BUG-19), mindegyik magyar `AiServiceException` üzenettel:
   - hiányzó vagy placeholder kulcs → 503 „nincs beállítva”;
   - 401/403 → „Érvénytelen Groq API-kulcs”;
   - 429 → „Túl sok AI-kérés”;
@@ -208,13 +208,13 @@ Az SQL-lépéseket régi adatokat tartalmazó SQLite adatbázison ellenőriztem.
   - hálózati hiba → 502;
   - a Groq nyers hibaválasza csak a szervernaplóba kerül.
 - **Kvíz prompt:** pontosan 4 válaszlehetőség, változó helyes-válasz pozíció, egymondatos magyarázat.
-- **Tanulási terv** (BUG-22, BUG-25):
+- **Tanulási terv** (BUG-29, BUG-32):
   - csak a megadott felhasználó feladatai és órái kerülnek a promptba;
   - a prompt tartalmazza a mai dátumot és napot, valamint a feladatok határidejét;
   - ha nincs nyitott feladat, 400-as hibaüzenet jön, felesleges AI-hívás nélkül;
   - a „kész” állapot szűrése a valódi `completed` értékre javítva.
 
-### `Services/AiResponseParser.cs` (új, BUG-14)
+### `Services/AiResponseParser.cs` (új, BUG-21)
 - `ExtractJson`: kiveszi a JSON objektumot a modell válaszából (akár ```json blokkból is).
 - `ParseQuiz`: kiszűri a hiányos kérdéseket (üres kérdés, 2-nél kevesebb vagy üres opció, érvénytelen index), és a kért számra korlátoz. Ha nem marad kérdés, érthető hibát ad.
 - `ParseStudyPlan`: kiszűri az üres elemeket, sorrendbe rakja és újraszámozza őket, a perceket 5–600 közé szorítja, az üres tippeket kidobja.
@@ -230,7 +230,7 @@ Az SQL-lépéseket régi adatokat tartalmazó SQLite adatbázison ellenőriztem.
 - `.md` támogatás, és a támogatott kiterjesztések listája egy helyen (`SupportedExtensions`).
 - A fájl memóriába másolása (kereshető stream a PDF/OpenXML olvasóknak).
 - TXT: kódolás felismerése a BOM alapján.
-- DOCX: bekezdésenkénti feldolgozás, a szavak nem folynak össze (BUG-13).
+- DOCX: bekezdésenkénti feldolgozás, a szavak nem folynak össze (BUG-20).
 
 ---
 
@@ -251,7 +251,7 @@ Az oldalak a `<body>` attribútumaival jelzik a viselkedést: `data-requires-log
 
 **Biztonság:** minden felhasználói adat `escapeHtml`-en vagy `textContent`-en keresztül kerül az oldalra (XSS-védelem, E2E teszt ellenőrzi).
 
-### `css/style.css` (új, BUG-17)
+### `css/style.css` (új, BUG-24)
 - Design tokenek (CSS változók): indigó–lila színátmenetes márkaszín, borostyán kiemelés, lekerekítések, árnyékok.
 - **Sötét téma** (`[data-theme="dark"]`): a választás `localStorage`-ban marad meg, és a fejben lévő kis szkript már betöltéskor alkalmazza (nincs villanás).
 - Komponensek: gombok, űrlapmezők, kártyák, jelvények (állapot, prioritás, lejárt), értesítések, haladásjelző, tabok, fájlfeltöltő zóna, kvízopciók (helyes/hibás), pontszám-gyűrű, idővonal, heti órarend-rács.
@@ -260,7 +260,7 @@ Az oldalak a `<body>` attribútumaival jelzik a viselkedést: `data-requires-log
 ### `img/favicon.svg` (új)
 - Logó: diplomasapka színátmenetes háttéren. Ez a favicon és az oldalsáv logója is.
 
-### `index.html` (új, BUG-15)
+### `index.html` (új, BUG-22)
 - Nyitóoldal: bemutatkozó szöveg, előnézeti kártya, négy funkciókártya. Vendégnek „Regisztráció / Bejelentkezés”, bejelentkezett felhasználónak „Irányítópult” gomb.
 
 ### `bejelentkezes.html` + `regisztracio.html` (újraírva)
@@ -268,7 +268,7 @@ Az oldalak a `<body>` attribútumaival jelzik a viselkedést: `data-requires-log
 - Jelszó megjelenítése gomb. Regisztrációnál jelszóerősség-jelző és jelszó-megerősítés.
 - Siker után a belépés oldalra irányít, előre kitöltött felhasználónévvel és sikerüzenettel. Lejárt munkamenetnél tájékoztató üzenet jelenik meg.
 
-### `js/auth.js` (újraírva, BUG-01)
+### `js/auth.js` (újraírva, BUG-08)
 - Bejelentkezés (felhasználónév vagy e-mail), regisztráció kliensoldali validációval (`TP.validateRegistration`) és jelszóerősséggel.
 
 ### `fooldal.html` + `js/dashboard.js` (újraírva)
@@ -277,24 +277,24 @@ Az oldalak a `<body>` attribútumaival jelzik a viselkedést: `data-requires-log
 - „Mai óráid” (a mai nap órái időrendben) és „Közelgő feladatok” (határidő, majd prioritás szerint, lejárt jelöléssel).
 
 ### `feladatok.html` + `js/tasks.js` (újraírva)
-- Űrlap: cím, leírás, állapot, prioritás (javított `High`, BUG-03), **határidő**.
+- Űrlap: cím, leírás, állapot, prioritás (javított `High`, BUG-10), **határidő**.
 - Lista: kör alakú „kész” gomb (egy kattintás), állapot- és prioritásjelvények, határidő emberi megfogalmazással („2 nap múlva”, „Tegnap járt le”, piros jelvény ha lejárt).
 - **Keresés** (cím és leírás), **szűrés** állapot és prioritás szerint, számláló.
 - Szerkesztés ugyanabban az űrlapban („Mégse” gombbal), törlés megerősítéssel, értesítések.
 
-### `orarend.html` + `js/timetable.js` (új, BUG-16)
+### `orarend.html` + `js/timetable.js` (új, BUG-23)
 - Heti rács (H–P, illetve kapcsolóval H–V; ha van hétvégi óra, automatikusan bekapcsol), a mai nap kiemelve.
 - Órák színes kártyákon (idő, tantárgy, terem, oktató). Kattintásra vagy Enterre szerkeszthetők.
 - Űrlap: tantárgy, nap, kezdés, befejezés, terem, oktató, szín (8 előre megadott szín vagy egyéni).
 - Kliensoldali időrend- és ütközésvizsgálat (`TP.validateTimeTableItem`), heti összesítő (órák száma, összes idő).
 
-### `kviz.html` + `js/quiz.js` (új, BUG-02)
+### `kviz.html` + `js/quiz.js` (új, BUG-09)
 - Két tab: **Témából** (téma + kérdésszám) és **Tananyagból** (fájlválasztás kattintással vagy húzással, típus- és 10 MB-os méretellenőrzés).
 - Töltés közben spinner és tájékoztató szöveg.
 - Kérdések rádiógombokkal. Ha maradt megválaszolatlan kérdés, a kiértékelés előtt megerősítést kér.
 - Kiértékelés: pontszám-gyűrű, „x / y helyes válasz”, biztató üzenet, a helyes válasz zölddel, a hibás pirossal, magyarázat kérdésenként, „Új kvíz” gomb.
 
-### `tanulasi-terv.html` + `js/studyplan.js` (új, BUG-16)
+### `tanulasi-terv.html` + `js/studyplan.js` (új, BUG-23)
 - Tájékoztató arról, hány nyitott feladat és óra alapján készül a terv.
 - Beállítások: fókusz szövegesen, időtáv csúszkával (1–30 nap), kész feladatok bevonása.
 - Eredmény: stratégia-összefoglaló, napokra csoportosított idővonal (idősáv, becsült idő, prioritás, indoklás), napi összidő, tippek.
@@ -329,7 +329,7 @@ Részletek: [Tesztelési dokumentáció](Tesztelesi_dokumentacio.md)
 | `e2e/helpers.js` | Gyors regisztráció és belépés API-n keresztül, adatlétrehozó segédek |
 | `e2e/auth.spec.js` | 9 teszt: nyitóoldal, regisztráció, belépés, validáció, védett oldalak, kijelentkezés |
 | `e2e/navigation.spec.js` | 3 teszt: menü, irányítópult-statisztikák, sötét téma |
-| `e2e/tasks.spec.js` | 10 teszt: felvétel, BUG-03 regresszió, szerkesztés, kész jelölés, szűrés, törlés, elkülönítés, XSS |
+| `e2e/tasks.spec.js` | 10 teszt: felvétel, BUG-10 regresszió, szerkesztés, kész jelölés, szűrés, törlés, elkülönítés, XSS |
 | `e2e/timetable.spec.js` | 6 teszt: felvétel, ütközés, időrend, szerkesztés, törlés, hétvége |
 | `e2e/quiz.spec.js` | 6 teszt: témából, kiértékelés, megerősítés, hibaüzenet, fájlból, nem támogatott fájl |
 | `e2e/studyplan.spec.js` | 2 teszt: terv megjelenítése napok szerint, hibaüzenet |
@@ -346,7 +346,7 @@ Az E2E tesztek az AI-válaszokat a böngészőben adják meg (`page.route`), íg
 | `README.md` (gyökér, új) | Projektleírás, funkciók, technológiák, telepítés, AI-beállítás, struktúra, tesztek, hibaelhárítás |
 | `docs/README.md` | A dokumentumok jegyzéke |
 | `docs/Valtozasnaplo.md` | Ez a dokumentum |
-| `docs/Bugriport.md` | 25 hiba részletesen: reprodukálás, ok, javítás, ellenőrző teszt |
+| `docs/Bugriport.md` | A 2.0-ban javított 25 hiba (BUG-08 – BUG-32) részletesen: reprodukálás, ok, javítás, ellenőrző teszt; előtte a fejlesztés közben talált BUG-01 – BUG-07 |
 | `docs/API_dokumentacio.md` | Minden végpont, bemenet, szabály, válasz és hibakód |
 | `docs/Tesztelesi_dokumentacio.md` | Tesztstratégia, futtatás, tesztesetek, eredmények |
 

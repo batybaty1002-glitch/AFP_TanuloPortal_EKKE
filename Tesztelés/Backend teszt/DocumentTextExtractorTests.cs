@@ -45,7 +45,7 @@ public class DocumentTextExtractorTests
 
         Assert.Contains("Első bekezdés.", text);
         Assert.Contains("Második bekezdés.", text);
-        Assert.DoesNotContain("bekezdés.Második", text); // BUG-13: korábban egybefolytak a bekezdések
+        Assert.DoesNotContain("bekezdés.Második", text); // BUG-20: korábban egybefolytak a bekezdések
     }
 
     [Theory]

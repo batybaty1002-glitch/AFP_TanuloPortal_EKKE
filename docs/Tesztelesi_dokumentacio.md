@@ -198,7 +198,7 @@ Megjegyzés: a `test:e2e` első futásakor a .NET projekt lefordul, ez 1–2 per
 | 11 | navigation.spec.js | az irányítópult statisztikái a feladatokból számolódnak | ✅ sikeres |
 | 12 | navigation.spec.js | sötét téma be- és kikapcsolható, és megmarad újratöltés után | ✅ sikeres |
 | 13 | tasks.spec.js | üres lista üzenet, majd új feladat felvétele | ✅ sikeres |
-| 14 | tasks.spec.js | a „Magas” prioritás helyesen „High” értékkel mentődik (BUG-03 regresszió) | ✅ sikeres |
+| 14 | tasks.spec.js | a „Magas” prioritás helyesen „High” értékkel mentődik (BUG-10 regresszió) | ✅ sikeres |
 | 15 | tasks.spec.js | cím nélkül nem lehet feladatot menteni | ✅ sikeres |
 | 16 | tasks.spec.js | feladat szerkesztése | ✅ sikeres |
 | 17 | tasks.spec.js | gyors késznek jelölés és visszaállítás | ✅ sikeres |

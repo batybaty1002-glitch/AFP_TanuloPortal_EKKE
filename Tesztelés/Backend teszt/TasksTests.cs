@@ -107,7 +107,7 @@ public class TasksTests : IClassFixture<TestWebApplicationFactory>
     [InlineData("", "planned", "Normal")]       // üres cím
     [InlineData("   ", "planned", "Normal")]    // csak szóköz
     [InlineData("Cím", "done", "Normal")]       // érvénytelen állapot
-    [InlineData("Cím", "planned", "Hihg")]      // a régi elírt érték (BUG-03)
+    [InlineData("Cím", "planned", "Hihg")]      // a régi elírt érték (BUG-10)
     [InlineData("Cím", "planned", "Urgent")]    // ismeretlen prioritás
     public async Task Create_InvalidData_ReturnsBadRequest(string title, string status, string priority)
     {

@@ -53,7 +53,7 @@ public class AuthTests : IClassFixture<TestWebApplicationFactory>
     [InlineData("rossz nev", "jo@example.com", "Teszt123")]   // szóköz a névben
     [InlineData("jonev", "nem-email", "Teszt123")]            // érvénytelen e-mail
     [InlineData("jonev", "jo@example.com", "123")]            // túl rövid jelszó
-    [InlineData("", "", "")]                                  // minden üres (BUG-07)
+    [InlineData("", "", "")]                                  // minden üres (BUG-14)
     public async Task Register_InvalidData_ReturnsBadRequest(string username, string email, string password)
     {
         var client = _factory.CreateBrowserClient();
