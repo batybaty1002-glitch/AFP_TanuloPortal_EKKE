@@ -2,13 +2,22 @@
 
 | | |
 |---|---|
-| **Verzió** | 2.0 |
-| **Dátum** | 2026. 11. 27. |
+| **Projekt** | TanulóPortál webalkalmazás (AFP_TanuloPortal_EKKE) |
+| **Dokumentumverzió** | 2.1 |
+| **Utolsó frissítés** | 2026. 12. 01. |
 | **Tesztmappa** | `Tesztelés/Backend teszt`, `Tesztelés/Frontend teszt` |
+| **Kapcsolódó dokumentumok** | [Funkcionális specifikáció](Funkcionalis_specifikacio.md) (F-azonosítók), [Bugriport](Bugriport.md) (BUG-azonosítók), [Rendszerterv](Rendszerterv.md) |
+
+**Dokumentumtörténet**
+
+| Verzió | Dátum | Változás |
+|---|---|---|
+| 2.0 | 2026. 11. 27. | Első változat: tesztstratégia, futtatás, tesztesetek, eredmények. |
+| 2.1 | 2026. 12. 01. | Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
 
 ## 1. Tesztstratégia
 
-A tesztelés három szinten történik:
+A tesztelés három szinten (egység-, integrációs és végponttól végpontig tartó, azaz E2E teszt), négy tesztcsomagban történik:
 
 | Szint | Eszköz | Mit ellenőriz | Futás helye |
 |---|---|---|---|
@@ -18,6 +27,19 @@ A tesztelés három szinten történik:
 | **Frontend E2E tesztek** | Playwright | Valódi böngészőben a felhasználói folyamatok: regisztráció, belépés, feladatok, órarend, kvíz, tanulási terv, mobil nézet | Node.js + Chromium |
 
 **Az AI kiváltása a tesztekben:** a tesztek nem hívják a valódi Groq API-t (nem kell hozzájuk internet vagy API-kulcs, és az eredmény determinisztikus). A backend tesztek a `FakeAiService`-t használják, az E2E tesztek a böngészőben adják meg az AI-válaszokat (`page.route`).
+
+### 1.1 Tesztkörnyezet
+
+| Elem | Automatizált tesztek (fejlesztő) | Csapat gépe (kitöltendő) |
+|---|---|---|
+| Operációs rendszer | Linux (konténer) | Windows … |
+| .NET SDK | – (nem volt telepítve, a backend tesztek ezért nem futottak) | 10.0.… |
+| Node.js | 22.x | … |
+| Böngésző | Google Chrome (Playwright, asztali profil és Pixel 7 mobil emuláció) | Chromium (Playwright) / Chrome, Edge, Firefox (manuális) |
+| Backend az E2E tesztekhez | Node.js mock szerver (`mock-server.js`) | valódi ASP.NET Core backend (`npm run test:e2e`) |
+| Adatbázis | ideiglenes SQLite fájl tesztenként (backend), memória (mock) | ideiglenes SQLite (backend), `e2e-test.db` (E2E) |
+| AI-szolgáltatás | kiváltva (`FakeAiService`, `page.route`) | kiváltva; a valódi Groq-hívás csak a manuális ellenőrzőlistában |
+| Tesztelő | Claude (AI-asszisztens) | … |
 
 ## 2. Tesztek futtatása
 
@@ -226,39 +248,86 @@ Megjegyzés: a `test:e2e` első futásakor a .NET projekt lefordul, ez 1–2 per
 
 ## 5. Lefedettség követelmények szerint
 
-| Követelmény | Backend teszt | Frontend teszt |
-|---|---|---|
-| Regisztráció validációval | AuthTests 1–4 | auth.spec 2, 4, 5 · utils `validateRegistration` |
-| Bejelentkezés (név / e-mail), hibás jelszó | AuthTests 5–8 | auth.spec 2, 3, 6 |
-| Munkamenet, kijelentkezés, védett oldalak | AuthTests 9–11 · Tasks 1 · TimeTable 1 · Ai 1 | auth.spec 7, 8, 9 |
-| Feladat CRUD + validáció | TasksTests 2–7, 10 | tasks.spec 1–5, 7, 8 |
-| Feladat szűrés, rendezés | TasksTests 9 | tasks.spec 6 · utils `filterTasks`, `upcomingTasks` |
-| Adatelkülönítés felhasználónként | TasksTests 8 · TimeTableTests 11 · Ai `StudyPlan_UsesCurrentUsersId` | tasks.spec 9 |
-| Overposting védelem | TasksTests 7 | – |
-| Órarend CRUD, rendezés, napi szűrés | TimeTableTests 2–5 | timetable.spec 1, 4, 5, 6 |
-| Órarend validáció, ütközés | TimeTableTests 6–10 | timetable.spec 2, 3 · utils `overlaps`, `validateTimeTableItem` |
-| AI-kvíz témából | AiControllerTests 2–5 | quiz.spec 1–4 · utils `scoreQuiz` |
-| AI-kvíz fájlból | AiControllerTests 6–9 · DocumentTextExtractorTests | quiz.spec 5, 6 |
-| AI-válasz ellenőrzése | AiResponseParserTests | – |
-| Tanulási terv | AiControllerTests 10–11 | studyplan.spec 1, 2 · utils `groupPlanByDay` |
-| Irányítópult statisztika | – | navigation.spec 2 · utils `taskStats` |
-| XSS-védelem | – | tasks.spec 10 · utils `escapeHtml` |
-| Hibaüzenetek kiszivárgása | AiControllerTests 5 | – |
-| Reszponzív / mobil | – | mobil.spec 1, 2 |
-| Sötét téma | – | navigation.spec 3 |
+Az F-azonosítók a [Funkcionális specifikációra](Funkcionalis_specifikacio.md) hivatkoznak. A backend tesztek sorszáma az adott tesztosztály táblázatára, az E2E tesztek sorszáma (E2E #) a 4. fejezet egységes, 1–38-ig tartó számozására vonatkozik.
 
-## 6. Manuális tesztelési ellenőrzőlista (élesítés előtt)
-
-| # | Lépés | Elvárt eredmény | OK? |
+| Funkció | Backend teszt | Frontend egységteszt | E2E # |
 |---|---|---|---|
-| 1 | `dotnet run`, majd a `http://localhost:5024` megnyitása | A nyitóoldal betölt | ☐ |
-| 2 | Regisztráció, majd bejelentkezés | Az irányítópult a felhasználó nevével jelenik meg | ☐ |
-| 3 | Feladat felvétele határidővel | Megjelenik a listában és az irányítópulton | ☐ |
-| 4 | Óra felvétele a mai napra | Megjelenik az órarendben és a „Mai óráid” blokkban | ☐ |
-| 5 | AI-kvíz témából (beállított API-kulccsal) | Valódi kérdések jönnek, a kiértékelés működik | ☐ |
-| 6 | AI-kvíz egy saját PDF/DOCX jegyzetből | A kérdések a jegyzet tartalmára vonatkoznak | ☐ |
-| 7 | Tanulási terv | Napokra bontott terv, a foglalt órákat elkerüli | ☐ |
-| 8 | Kijelentkezés, majd a `feladatok.html` címre lépés | Visszairányít a belépésre | ☐ |
-| 9 | Második felhasználóval belépés | Az első felhasználó adatai nem látszanak | ☐ |
-| 10 | Mobil nézet (böngésző fejlesztői eszköz, 390 px) | A menü hamburger gombbal nyílik, minden használható | ☐ |
-| 11 | Sötét téma be/ki | Minden oldal olvasható marad | ☐ |
+| F-01 Regisztráció validációval | AuthTests 1–4 | `validateRegistration`, `passwordStrength` | 2, 4, 5 |
+| F-02 Bejelentkezés (név / e-mail), hibás jelszó | AuthTests 5–8 | – | 2, 3, 6 |
+| F-03 Munkamenet, kijelentkezés, védett oldalak | AuthTests 9–11 · TasksTests 1 · TimeTableTests 1 · AiControllerTests 1 | – | 7, 8, 9 |
+| F-04 Listázás, keresés, szűrés, rendezés | TasksTests 2, 9 | `filterTasks`, `upcomingTasks`, `dueLabel`, `isOverdue` | 13, 18 |
+| F-05 Új feladat, validáció | TasksTests 3–7 | – | 13, 14, 15 |
+| F-06 Módosítás, kész jelölés | TasksTests 3, 10 | – | 16, 17 |
+| F-07 Törlés | TasksTests 3 | – | 19, 20 |
+| Adatelkülönítés felhasználónként | TasksTests 8 · TimeTableTests 11 · AiControllerTests 10 | – | 21 |
+| Overposting védelem | TasksTests 7 | – | – |
+| F-08 Órarend CRUD, rendezés, napi szűrés | TimeTableTests 2–5 | `dayOfWeekIndex` | 23, 26, 27, 28 |
+| F-08 Órarend validáció, ütközés | TimeTableTests 6–10 | `overlaps`, `validateTimeTableItem`, `isValidTime` | 24, 25 |
+| F-09 AI-kvíz témából | AiControllerTests 2–5 | `scoreQuiz`, `scoreMessage` | 29–32 |
+| F-10 AI-kvíz fájlból | AiControllerTests 6–9 · DocumentTextExtractorTests 1–3 | – | 33, 34 |
+| AI-válasz ellenőrzése | AiResponseParserTests 1–8 | – | – |
+| F-11 Hibaüzenetek, XSS, belső részletek elrejtése | AiControllerTests 4, 5 | `extractErrorMessage`, `escapeHtml` | 22, 32, 36 |
+| F-12 Irányítópult | – | `taskStats`, `upcomingTasks`, `greeting`, `initials` | 10, 11 |
+| F-13 Tanulási terv | AiControllerTests 10, 11 | `groupPlanByDay`, `formatMinutes` | 35, 36 |
+| F-14 Sötét téma, mobilnézet | – | – | 12, 37, 38 |
+
+## 6. Hibák regressziós tesztjei
+
+Az alábbi tesztek a [Bugriport](Bugriport.md) javított hibáinak újbóli előfordulását szűrik ki. Ha egy ilyen teszt elbukik, a hiba visszatért.
+
+| Hiba | Rövid leírás | Ellenőrző teszt(ek) |
+|---|---|---|
+| BUG-02 | Érvénytelen kérdésszám (0) | AiControllerTests 3 (`questionCount` 0 és 11) |
+| BUG-08 | A regisztráció gombja nem működött | E2E 2 |
+| BUG-09 | A kvízoldal nem működött | E2E 29–34 |
+| BUG-10 | `Hihg` prioritás | TasksTests 5 (`"Hihg"` eset) · E2E 14 |
+| BUG-13 | Nem volt munkamenet, nyitott API | AuthTests 9–11 · TasksTests 1 · TimeTableTests 1 · AiControllerTests 1 · E2E 7, 9 |
+| BUG-14 | Nem volt validáció regisztrációnál | AuthTests 4 |
+| BUG-15 | Az adatok nem voltak felhasználóhoz kötve | TasksTests 8 · TimeTableTests 11 · E2E 21 |
+| BUG-16 | Overposting | TasksTests 7 |
+| BUG-17 | Belső hibaüzenet kiszivárgása | AiControllerTests 5 |
+| BUG-19 | Érthetetlen hiba hiányzó API-kulcsnál | AiControllerTests 4 · E2E 32 |
+| BUG-20 | DOCX bekezdések egybefolytak | DocumentTextExtractorTests 2 |
+| BUG-21 | Ellenőrizetlen AI-válasz | AiResponseParserTests 3–8 |
+| BUG-22 | Nem volt nyitóoldal (`/` → 404) | E2E 1 |
+| BUG-23 | Nem volt órarend- és tanulásiterv-felület | E2E 23–28, 35, 36 |
+| BUG-26 | Nem volt időrend- és ütközésvizsgálat | TimeTableTests 6, 8, 9, 10 · E2E 24, 25 |
+| BUG-28 | A kvízoldalról nem lehetett kilépni | E2E 9, 10 (a közös oldalsáv minden oldalon) |
+| BUG-29 | A tanulási terv mások adatait is felhasználta | AiControllerTests 10 |
+| BUG-30 | Egyediség csak alkalmazásszinten | AuthTests 2, 3 |
+
+A többi hibához (pl. BUG-01, BUG-03 – BUG-07: környezeti és konfigurációs hibák; BUG-11, BUG-12, BUG-18, BUG-24, BUG-25, BUG-27, BUG-31, BUG-32) nincs külön automatizált teszt: ezek kódátnézéssel, illetve a manuális ellenőrzőlistával ellenőrizhetők.
+
+## 7. Nem lefedett területek
+
+Ezeket a részeket jelenleg egyik automatizált teszt sem ellenőrzi. Érdemes velük kezdeni, ha a csapat bővíti a teszteket.
+
+| Terület | Miért nincs teszt | Javaslat |
+|---|---|---|
+| Valódi Groq API-hívás (`AiService.SendChatAsync`, a hibakódok leképezése: 401 → 503, 429, időtúllépés → 504) | A tesztek szándékosan kiváltják az AI-t | Egységteszt hamis `HttpMessageHandler`-rel; manuálisan: ellenőrzőlista 5–7. pont |
+| A prompt tartalma (pl. a tanulási terv csak a saját feladatokat és a mai dátumot tartalmazza-e) | Az `AiService` a hamis AI miatt nem fut | Egységteszt, ami a hamis handlerrel elkapja a kimenő kérés törzsét |
+| PDF és PPTX szövegkinyerés | Tesztfájl előállítása körülményesebb | Kis minta-PDF és -PPTX a tesztmappában |
+| Az `AddUserOwnership` migráció régi adatokkal | Kézzel, SQLite-on ellenőrizve (a régi adatok az első felhasználóhoz kerülnek, `Hihg` → `High`), automatizált teszt nincs | Integrációs teszt, ami a 3. migrációig felépíti az adatbázist, adatot tölt be, majd lefuttatja a 4.-et |
+| 10 MB-os fájlméret-korlát, 200 karakteres téma-korlát | – | Egy-egy AiControllerTests eset |
+| Böngészők közti eltérések (Firefox, Edge, Safari) | Az E2E csak Chromiumon fut | `playwright.config.js`: `firefox` és `webkit` projekt hozzáadása |
+| Terhelés, egyidejű használat | Iskolai projektnél nem cél | – |
+
+## 8. Manuális tesztelési ellenőrzőlista (élesítés előtt)
+
+Kitöltendő jegyzőkönyv. Végrehajtás dátuma: …………… Tesztelő: …………… Böngésző: ……………
+
+| # | Kapcsolódó funkció | Lépés | Elvárt eredmény | Tényleges eredmény | OK? |
+|---|---|---|---|---|---|
+| 1 | – | `dotnet run`, majd a `http://localhost:5024` megnyitása | A nyitóoldal betölt, a konzolban nincs hiba | | ☐ |
+| 2 | F-01, F-02 | Regisztráció, majd bejelentkezés | Az irányítópult a felhasználó nevével jelenik meg | | ☐ |
+| 3 | F-05, F-12 | Feladat felvétele határidővel | Megjelenik a listában és az irányítópulton | | ☐ |
+| 4 | F-08, F-12 | Óra felvétele a mai napra | Megjelenik az órarendben és a „Mai óráid” blokkban | | ☐ |
+| 5 | F-09 | AI-kvíz témából (beállított API-kulccsal) | Valódi kérdések jönnek, a kiértékelés működik | | ☐ |
+| 6 | F-10 | AI-kvíz egy saját PDF és egy PPTX jegyzetből | A kérdések a jegyzet tartalmára vonatkoznak | | ☐ |
+| 7 | F-13 | Tanulási terv | Napokra bontott terv, a foglalt órákat elkerüli, a mai naptól indul | | ☐ |
+| 8 | F-11 | AI-kvíz API-kulcs nélkül (`dotnet user-secrets remove "GroqSettings:ApiKey"`, újraindítás) | „Az AI szolgáltatás nincs beállítva…” üzenet, a többi funkció működik | | ☐ |
+| 9 | F-03 | Kijelentkezés, majd a `feladatok.html` címre lépés | Visszairányít a belépésre | | ☐ |
+| 10 | F-03 | Második felhasználóval belépés | Az első felhasználó adatai nem látszanak | | ☐ |
+| 11 | F-14 | Mobil nézet (böngésző fejlesztői eszköz, 390 px) | A menü hamburger gombbal nyílik, minden használható | | ☐ |
+| 12 | F-14 | Sötét téma be/ki | Minden oldal olvasható marad | | ☐ |
+| 13 | – | Ugyanez Firefoxban és Edge-ben (1–4. lépés) | Azonos működés | | ☐ |
