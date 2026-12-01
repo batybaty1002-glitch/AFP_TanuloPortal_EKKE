@@ -13,7 +13,7 @@
 | Verzió | Dátum | Változás |
 |---|---|---|
 | 2.0 | 2026. 11. 27. | Első változat: tesztstratégia, futtatás, tesztesetek, eredmények. |
-| 2.1 | 2026. 12. 01. | A backend tesztek eredménye: 84 / 84 sikeres. Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
+| 2.1 | 2026. 12. 01. | Eredmények: backend 84 / 84, E2E a valódi backenddel 38 / 38 sikeres. Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
 
 ## 1. Tesztstratégia
 
@@ -34,12 +34,12 @@ A tesztelés három szinten (egység-, integrációs és végponttól végpontig
 |---|---|---|
 | Operációs rendszer | Linux (konténer) | Windows |
 | .NET SDK | – (nem volt telepítve, a backend tesztek ezért nem futottak) | .NET 10 (`net10.0`) |
-| Node.js | 22.x | … |
-| Böngésző | Google Chrome (Playwright, asztali profil és Pixel 7 mobil emuláció) | Chromium (Playwright) / Chrome, Edge, Firefox (manuális) |
-| Backend az E2E tesztekhez | Node.js mock szerver (`mock-server.js`) | valódi ASP.NET Core backend (`npm run test:e2e`) |
+| Node.js | 22.x | 26.14.0 |
+| Böngésző | Google Chrome (Playwright, asztali profil és Pixel 7 mobil emuláció) | Chromium 159 (Playwright „Chrome for Testing”, asztali és Pixel 7 profil); manuálisan: Chrome, Edge, Firefox |
+| Backend az E2E tesztekhez | Node.js mock szerver (`mock-server.js`) | valódi ASP.NET Core backend (`npm run test:e2e`, `http://localhost:5199`) |
 | Adatbázis | ideiglenes SQLite fájl tesztenként (backend), memória (mock) | ideiglenes SQLite (backend), `e2e-test.db` (E2E) |
 | AI-szolgáltatás | kiváltva (`FakeAiService`, `page.route`) | kiváltva; a valódi Groq-hívás csak a manuális ellenőrzőlistában |
-| Tesztelő | Claude (AI-asszisztens) | … |
+| Tesztelő | Claude (AI-asszisztens) | … (a futtató csapattag neve) |
 
 ## 2. Tesztek futtatása
 
@@ -84,9 +84,9 @@ Megjegyzés: a `test:e2e` első futásakor a .NET projekt lefordul, ez 1–2 per
 | Frontend E2E – asztali (Chrome) | 36 | ✅ **36 / 36 sikeres** | mock szerver módban, 2026. 11. 27. |
 | Frontend E2E – mobil (Pixel 7) | 2 | ✅ **2 / 2 sikeres** | mock szerver módban, 2026. 11. 27. |
 | Backend (xUnit) | 54 tesztmetódus, **84 eset** | ✅ **84 / 84 sikeres** | A csapat gépén (Windows, .NET 10), 2026. 12. 01.; `dotnet test "Tesztelés/Backend teszt"`, futási idő: 21,1 mp |
-| Frontend E2E – valódi backenddel | 38 | ⏳ **futtatandó** | `npm run test:e2e` (.NET SDK kell hozzá) |
+| Frontend E2E – valódi backenddel | 38 (36 asztali + 2 mobil) | ✅ **38 / 38 sikeres** | A csapat gépén (Windows, Node.js 26.14, Chromium 159, .NET 10), 2026. 12. 01.; `npm run test:e2e`, futási idő: 48,0 mp |
 
-> **Kitöltendő a csapat által:** a valódi backenddel futó E2E tesztek (`npm run test:e2e`) lefutása után írjátok be ide a dátumot és az eredményt. Ha valamelyik teszt elbukik, rögzítsétek a [Bugriportban](Bugriport.md) új azonosítóval.
+**Összesítés:** mind a 177 automatizált teszteset sikeres (84 backend, 17 frontend egységteszt, 38 E2E a mock szerverrel és 38 E2E a valódi backenddel). A tesztek újrafuttatása után a táblázatot frissíteni kell. Ha valamelyik teszt elbukik, rögzítsétek a [Bugriportban](Bugriport.md) új azonosítóval.
 
 **A backend tesztek futtatásának kimenete (2026. 12. 01.):**
 
@@ -96,7 +96,20 @@ Test summary: total: 84; failed: 0; succeeded: 84; skipped: 0; duration: 21,1s
 Build succeeded in 40,8s
 ```
 
-A sikeres futás egyben azt is igazolja, hogy a projekt (a `TanuloPortal.csproj` és a tesztprojekt is) hiba nélkül lefordul, és a 4 migráció egy üres adatbázison helyesen lefut (minden tesztosztály új adatbázist hoz létre).
+**Az E2E tesztek futtatásának kimenete a valódi backenddel (2026. 12. 01.):**
+
+```
+Running 38 tests using 1 worker
+  ✓ 1 [asztali] › e2e\auth.spec.js:6:5 › Nyitóoldal és hitelesítés › a nyitóoldal betölt és a regisztrációra visz
+  …
+  ✓ 38 [mobil] › e2e\mobil.spec.js:22:5 › Mobil nézet › a bejelentkezési oldal mobilon is használható
+
+  38 passed (48.0s)
+```
+
+A Playwright a tesztfájlokat ábécérendben futtatja, ezért a kimenet sorszámai eltérnek a 4. fejezet táblázatának sorszámaitól. A dokumentumban mindenhol a 4. fejezet számozása (E2E #) érvényes.
+
+A backend tesztek sikeres futása egyben azt is igazolja, hogy a projekt (a `TanuloPortal.csproj` és a tesztprojekt is) hiba nélkül lefordul, és a 4 migráció egy üres adatbázison helyesen lefut (minden tesztosztály új adatbázist hoz létre).
 
 ### Az E2E tesztek fejlesztése során talált és javított hibák
 - A tesztírás közben két felületi elrendezési hiba derült ki: a rácsban lévő kártyák függőlegesen elcsúsztak, és a heti órarend nem fért ki egy keskeny oszlopban (lemaradt a péntek). Mindkettő javítva lett: a rácsokban nincs extra margó, az órarend teljes szélességű lett. Ezek a javítások már az első kiadásban benne vannak, ezért külön BUG-azonosítót nem kaptak.
