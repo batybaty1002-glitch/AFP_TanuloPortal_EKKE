@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using TanuloPortal.Models;
 
 namespace TanuloPortal.Tests;
@@ -117,6 +119,50 @@ public class TasksTests : IClassFixture<TestWebApplicationFactory>
         var response = await client.PostAsJsonAsync("/api/tasks", new { title, status, priority });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_NullStatusAndPriority_UsesDefaults()
+    {
+        var client = _factory.CreateBrowserClient();
+        await TestHelpers.RegisterAndLoginAsync(client);
+        var json = new StringContent("{\"title\":\"Null mezők\",\"status\":null,\"priority\":null}", Encoding.UTF8, "application/json");
+
+        var response = await client.PostAsync("/api/tasks", json);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.ReadAsync<TaskItem>();
+        Assert.Equal("planned", created.Status);
+        Assert.Equal("Normal", created.Priority);
+    }
+
+    [Theory]
+    [InlineData("1999-12-31")]
+    [InlineData("2101-01-01")]
+    public async Task Create_DueDateOutOfRange_ReturnsBadRequest(string dueDate)
+    {
+        var client = _factory.CreateBrowserClient();
+        await TestHelpers.RegisterAndLoginAsync(client);
+
+        var response = await client.PostAsJsonAsync("/api/tasks", new { title = "Határidő", dueDate });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("2000 és 2100", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Create_MalformedJson_ReturnsHungarianValidationError()
+    {
+        var client = _factory.CreateBrowserClient();
+        await TestHelpers.RegisterAndLoginAsync(client);
+
+        var response = await client.PostAsync("/api/tasks", new StringContent("{ title: ", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Érvénytelen adatok.", body.GetProperty("title").GetString());
+        Assert.DoesNotContain("could not be converted", body.ToString());
+        Assert.DoesNotContain("invalid start", body.ToString());
     }
 
     [Fact]

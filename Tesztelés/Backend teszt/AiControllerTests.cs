@@ -64,6 +64,19 @@ public class AiControllerTests : IClassFixture<TestWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Quiz_NullTopic_ReturnsHungarianMessage()
+    {
+        var client = _factory.CreateBrowserClient();
+        await TestHelpers.RegisterAndLoginAsync(client);
+        var json = new StringContent("{\"topic\":null,\"questionCount\":3}", Encoding.UTF8, "application/json");
+
+        var response = await client.PostAsync("/api/ai/generate-quiz", json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("A téma megadása kötelező!", await response.MessageAsync());
+    }
+
+    [Fact]
     public async Task Quiz_AiServiceError_ReturnsItsStatusAndMessage()
     {
         var client = _factory.CreateBrowserClient();
@@ -150,6 +163,18 @@ public class AiControllerTests : IClassFixture<TestWebApplicationFactory>
         var plan = await response.ReadAsync<StudyPlanResponse>();
         Assert.Single(plan.Plan);
         Assert.Equal(me.GetProperty("id").GetInt32(), _factory.FakeAi.LastStudyPlanUserId);
+    }
+
+    [Fact]
+    public async Task StudyPlan_TooLongFocusNote_ReturnsBadRequest()
+    {
+        var client = _factory.CreateBrowserClient();
+        await TestHelpers.RegisterAndLoginAsync(client);
+
+        var response = await client.PostAsJsonAsync("/api/ai/generate-study-plan", new { focusNote = new string('x', 501), maxDays = 7 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("500 karakter", await response.Content.ReadAsStringAsync());
     }
 
     [Theory]
