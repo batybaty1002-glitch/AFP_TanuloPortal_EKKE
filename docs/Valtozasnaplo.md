@@ -1,4 +1,37 @@
-# Változásnapló – TanulóPortál 2.0
+# Változásnapló – TanulóPortál
+
+## 2.1 – projektátvizsgálás utáni javítások (2026. 12. 01.)
+
+A 2.0 utáni teljes átnézés során talált hibák (BUG-33 – BUG-45) javítása. A részletek, a reprodukálás és az ellenőrző tesztek a [Bugriport](Bugriport.md) 3. szakaszában vannak.
+
+**Teendők a frissítés után (csapatnak):** nincs teendő az adatbázissal. Az új migráció indításkor magától lefut; ha a régi adatbázisban két felhasználónév csak betűméretben tér el (pl. „Anna” és „anna”), a később regisztrált fiók neve `_azonosító` utótagot kap (pl. `anna_2`), és e-mail-címmel továbbra is be lehet vele lépni. A projektmappában maradt `e2e-test.db`, `e2e-test.db-shm`, `e2e-test.db-wal` fájl törölhető.
+
+| Fájl | Változás | Hiba |
+|---|---|---|
+| `TanuloPortal.csproj` | `UglyToad.PdfPig 1.7.0-custom-5` → hivatalos `PdfPig 0.1.16`; az `OpenAI` és a `Microsoft.AspNetCore.OpenApi` csomag kikerült | BUG-35, BUG-42 |
+| `Program.cs` | Nincs elnyomva a `PendingModelChangesWarning`; magyar validációs válasz (`Érvénytelen adatok.`, hibás JSON, hiányzó törzs) és a keretrendszer angol `[Required]` ellenőrzése kikapcsolva; `AddOpenApi`/`MapOpenApi` helyett csak Swagger; `UseRouting` a statikus fájlok után; 404-es kezelés (`MapFallback`): API-címre JSON, egyébként `404.html` | BUG-34, BUG-36, BUG-41, BUG-42 |
+| `Controllers/AuthController.cs` | A felhasználónév egyezése regisztrációnál és belépésnél kis- és nagybetűtől független | BUG-33 |
+| `Models/UserRegister.cs` | Az e-mail-cím a felülettel azonos szabállyal (`név@domain.tld`) | BUG-39 |
+| `Models/TaskInput.cs` | `null` állapot és prioritás esetén alapérték; a határidő 2000 és 2100 közötti dátum (`IValidatableObject`) | BUG-36, BUG-40 |
+| `Models/StudyPlan.cs` | A fókusz legfeljebb 500 karakter (szerveroldalon is) | BUG-37 |
+| `Models/AiDtos.cs`, `Controllers/AiController.cs` | `null` téma esetén magyar üzenet („A téma megadása kötelező!”) | BUG-36 |
+| `Services/AiService.cs` | A felhasználói szöveg elkülönítve, adatként kerül a promptba, a modell utasítást kap, hogy a benne lévő utasításokat ne hajtsa végre | BUG-37 |
+| `Migrations/20261201120000_NormalizeUserData.cs` (+ `.Designer.cs`, új) | Kis- és nagybetűtől független egyedi index a felhasználónévre (az esetleges régi ütközések átnevezésével); `H:PP` időpontok `0H:PP` alakra | BUG-33, BUG-38 |
+| `wwwroot/404.html` (új) | „Az oldal nem található” oldal, vissza a főoldalra / a nyitóoldalra | BUG-41 |
+| `wwwroot/js/common.js`, `bejelentkezes.html`, `regisztracio.html` | A jelszó-megjelenítő ikonja (szem / áthúzott szem) és `aria-pressed` állapota vált | BUG-45 |
+| `wwwroot/kviz.html` | A fájlfeltöltő felirata valódi `<label>` | BUG-45 |
+| `wwwroot/orarend.html`, `css/style.css` | A színválasztó szerkezete letisztult (`.color-picker`) | BUG-45 |
+| `wwwroot/feladatok.html` | A határidő mezőn `min` / `max` (2000–2100) | BUG-40 |
+| `Tesztelés/Backend teszt/*Tests.cs` | 17 új teszteset (84 → 101), új `FallbackTests.cs`; PDF- és PPTX-kinyerés tesztje | BUG-33 – BUG-41 |
+| `Tesztelés/Frontend teszt/e2e/auth.spec.js`, `navigation.spec.js` | 2 új E2E teszt (38 → 40): jelszó-megjelenítő, 404-es oldal | BUG-41, BUG-45 |
+| `Tesztelés/Frontend teszt/mock-server.js` | A mock szerver szabályai a backenddel összhangban (magyar validáció, betűméret, határidő, fókusz, 404) | – |
+| `Tesztelés/Frontend teszt/playwright.config.js` | Az E2E adatbázis futásonként új fájl a rendszer temp mappájában | BUG-43 |
+| `Tesztelés/Frontend teszt/package-lock.json` (új) | A pontos csomagverziók rögzítése (`npm install` hozta létre) | – |
+| `docs/*.md`, `README.md` | Bugriport 3. szakasz; a többi dokumentum és a tesztszámok frissítve; README: Node.js telepítése, PowerShell `ExecutionPolicy` hiba | BUG-44 |
+
+---
+
+## 2.0 – hibajavítás, befejezés, új felület (2026. 11. 27.)
 
 **Dátum:** 2026. 11. 27.
 **Kiinduló állapot:** a `main` ág (3 migráció, backend API-k nagyrészt készen, a frontend félkész)
@@ -42,11 +75,7 @@ Ez a dokumentum **fájlonként** leírja, mi változott és miért. A hibák azo
 
 ## 2. Teendők a frissítés után (csapatnak)
 
-1. **Pull után egyszer** (csak annak, aki commitolja a változtatást):
-   ```bash
-   git rm --cached tanuloportal.db
-   ```
-   Az adatbázisfájl ezentúl nincs verziókövetésben (BUG-25). Vigyázat: a többiek gépén a következő pullnál a fájl törlődik. Az app induláskor automatikusan létrehoz egy új, üres adatbázist, tehát mindenkinek újra kell regisztrálnia.
+1. ✅ **Megtörtént (2026. 11. 29.):** `git rm --cached tanuloportal.db` – az adatbázisfájl nincs verziókövetésben (BUG-25). A többiek gépén a következő pullnál a fájl törlődik; az app induláskor automatikusan létrehoz egy új, üres adatbázist, tehát mindenkinek újra kell regisztrálnia.
 2. **AI-kulcs beállítása** (mindenkinek, aki az AI-t használja):
    ```bash
    dotnet user-secrets set "GroqSettings:ApiKey" "gsk_..."
@@ -402,4 +431,4 @@ wwwroot/js/auth.js, common.js, tasks.js
 docs/README.md
 ```
 
-**Törlendő a verziókövetésből:** `tanuloportal.db` (`git rm --cached tanuloportal.db`)
+**Törölve a verziókövetésből:** `tanuloportal.db` (`git rm --cached tanuloportal.db`, megtörtént)

@@ -21,6 +21,7 @@ A dokumentum célja a TanulóPortál webalkalmazás működésének, felépíté
 |---|---|---|
 | 1.0 | 2026. 11. 12. | Első változat a kiinduló kódállapot alapján. |
 | 2.0 | 2026. 12. 01. | Frissítés a 2.0-s kódhoz: cookie-alapú hitelesítés, felhasználónkénti adatok, határidő, órarend- és tanulásiterv-felület, új migráció, új végpontok, automatizált tesztek. Új ábrák: architektúra, ER-diagram, szekvenciadiagram. A 7.4 fejezet hiányosságai javítva. |
+| 2.1 | 2026. 12. 01. | A projektátvizsgálás javításai (BUG-33 – BUG-45): kis- és nagybetűtől független felhasználónév, új adatjavító migráció, 404-es oldal, hivatalos PdfPig csomag, felesleges csomagok eltávolítva, szerveroldali korlátok (fókusz, határidő), tesztszámok frissítve. |
 
 # 1. Projektcél és tervezési alapelvek
 
@@ -99,16 +100,16 @@ A felhasználó a böngészőben megjelenő HTML oldalakat használja, amelyeket
 | ASP.NET Core Cookie Authentication | Munkamenet, `[Authorize]` | Beépített, biztonságos (`HttpOnly`, `SameSite`) megoldás; azonos originnél egyszerűbb a JWT-nél |
 | ASP.NET Identity `PasswordHasher` | Jelszó hash-elés és ellenőrzés | Bevált, sózott hash-algoritmus, saját kriptográfia írása nélkül |
 | `IHttpClientFactory` (typed client) | HTTP-hívások a Groq felé | Helyes `HttpClient`-életciklus, központi alapcím és időkorlát |
-| Swashbuckle (Swagger) + OpenAPI | API-dokumentáció és kipróbálás (fejlesztői módban) | A végpontok a böngészőből tesztelhetők, segíti a frontend és a backend egyeztetését |
+| Swashbuckle (Swagger) | API-dokumentáció (OpenAPI) és kipróbálás, csak fejlesztői módban | A végpontok a böngészőből tesztelhetők, segíti a frontend és a backend egyeztetését |
 | Groq API (`openai/gpt-oss-120b`) | Kvízkérdések és tanulási terv generálása | Gyors, OpenAI-kompatibilis API, JSON-kimenet kérhető (`response_format: json_object`), ingyenes fejlesztői keret |
-| UglyToad.PdfPig | Szövegkinyerés PDF-ből | Tisztán .NET-es könyvtár, külső eszköz nélkül |
+| PdfPig | Szövegkinyerés PDF-ből | Tisztán .NET-es, nyílt forrású könyvtár (hivatalos stabil kiadás), külső eszköz nélkül |
 | DocumentFormat.OpenXml | Szövegkinyerés .docx és .pptx fájlból | A Microsoft hivatalos Open XML SDK-ja |
 | HTML5 / CSS3 / JavaScript (fetch) | Felület, űrlapok, API-hívások | Natív böngészőtámogatás, nincs szükség build-eszközre vagy keretrendszerre |
 | xUnit + WebApplicationFactory | Backend integrációs és egységtesztek | A valódi alkalmazás memóriában, saját teszt-adatbázissal fut |
 | Node.js test runner + Playwright | Frontend egység- és E2E tesztek | Valódi böngészőben ellenőrzi a felhasználói folyamatokat |
 | Git / GitHub | Verziókezelés, csapatmunka | Közös repó, a dokumentumok a `docs` mappában követhetők |
 
-Megjegyzés: a projekt függőségei között szerepel az `OpenAI` NuGet-csomag is, de a Groq-hívás közvetlenül `HttpClient`-tel történik. A csomag jelenleg nincs használatban, később eltávolítható.
+Megjegyzés: a Groq-hívás közvetlenül `HttpClient`-tel történik, külön AI-csomag nélkül. A korábban felvett, de nem használt `OpenAI` és `Microsoft.AspNetCore.OpenApi` csomag a 2.1-ben kikerült a projektből (BUG-42).
 
 ## 3.2 Telepítés és futtatás
 
@@ -126,11 +127,11 @@ AFP_TanuloPortal_EKKE/
 ├── Controllers/        AuthController, TasksController, TimeTableController, AiController
 ├── Data/               AppDbContext
 ├── Extensions/         ClaimsPrincipalExtensions (bejelentkezett felhasználó azonosítója)
-├── Migrations/         4 EF Core migráció + modell-snapshot
+├── Migrations/         5 EF Core migráció + modell-snapshot
 ├── Models/             entitások (User, TaskItem, TimeTableItem) és DTO-k
 ├── Services/           AiService, AiResponseParser, AiServiceException, DocumentTextExtractor
 ├── Properties/         launchSettings.json
-├── wwwroot/            HTML oldalak, css/style.css, js/*.js, img/favicon.svg
+├── wwwroot/            HTML oldalak (köztük a 404.html), css/style.css, js/*.js, img/favicon.svg
 ├── Tesztelés/          Backend teszt (xUnit), Frontend teszt (Node.js + Playwright)
 ├── docs/               dokumentáció és ábrák (kepek/)
 └── Program.cs          szolgáltatások és middleware beállítása
@@ -147,7 +148,7 @@ Az `AppDbContext` három táblát kezel. A feladatok és az órarendi elemek a `
 | Entitás / tábla | Mező | Leírás |
 |---|---|---|
 | User (`Users`) | Id | Egyedi azonosító (INTEGER, elsődleges kulcs) |
-| | Username | Felhasználónév, 3–30 karakter (`A–Z`, `a–z`, `0–9`, `.`, `-`, `_`); **egyedi index** |
+| | Username | Felhasználónév, 3–30 karakter (`A–Z`, `a–z`, `0–9`, `.`, `-`, `_`); **egyedi index**, kis- és nagybetűtől függetlenül is (`lower(Username)`) |
 | | Email | E-mail-cím kisbetűsítve tárolva, max. 100 karakter; **egyedi index** |
 | | PasswordHash | A jelszó hash-e (az egyszerű szöveges jelszó nem tárolódik) |
 | TaskItem (`Tasks`) | Id | Egyedi azonosító |
@@ -155,7 +156,7 @@ Az `AppDbContext` három táblát kezel. A feladatok és az órarendi elemek a `
 | | Description | A feladat leírása (max. 2000 karakter, alapérték: üres) |
 | | Status | Állapot: `planned` (Tervezett, alapérték) / `in-progress` (Folyamatban) / `completed` (Kész) |
 | | Priority | Prioritás: `Low` / `Normal` (alapérték) / `High` |
-| | DueDate | Határidő (dátum, opcionális) |
+| | DueDate | Határidő (dátum, opcionális, 2000 és 2100 között) |
 | | UserId | A tulajdonos azonosítója (indexelt) |
 | TimeTableItem (`TimetableItems`) | Id | Egyedi azonosító |
 | | SubjectName | Tantárgy neve (kötelező, max. 100 karakter) |
@@ -173,6 +174,7 @@ Az `AppDbContext` három táblát kezel. A feladatok és az órarendi elemek a `
 | `20261102142250_AddUserEntity` | `Users` tábla |
 | `20261125102831_AddTimeTableItems` | `TimetableItems` tábla |
 | `20261127120000_AddUserOwnership` | `UserId` a `Tasks` és `TimetableItems` táblákba, `DueDate` a feladatokhoz, egyedi indexek a `Users.Username` és `Users.Email` mezőn. A korábbi, gazdátlan adatok az első felhasználóhoz kerülnek, a hibás `Hihg` prioritás `High`-ra javul. |
+| `20261201120000_NormalizeUserData` | Kis- és nagybetűtől független egyedi index a felhasználónévre (`IX_Users_Username_NoCase`). Ha egy régi adatbázisban két név csak betűméretben tér el, a későbbi fiók neve `_Id` utótagot kap. A régi `H:PP` alakú órarendi időpontok `0H:PP` alakra egészülnek ki. A modellt nem változtatja (csak adat és index). |
 
 ## 4.3 Tárolási stratégia
 
@@ -186,14 +188,14 @@ Az `AppDbContext` három táblát kezel. A feladatok és az órarendi elemek a `
 
 | Típus | Tartalom |
 |---|---|
-| UserRegister | Username, Email, Password (validációs attribútumokkal) |
+| UserRegister | Username, Email (`név@domain.tld` formátum), Password (validációs attribútumokkal) |
 | UserLogin | Username (felhasználónév vagy e-mail), Password |
-| TaskInput | Title, Description, Status, Priority, DueDate (Id és UserId nélkül) |
+| TaskInput | Title, Description, Status, Priority (hiányzó vagy `null` érték esetén alapérték), DueDate (2000–2100), Id és UserId nélkül |
 | TimeTableInput | SubjectName, DayOfWeek, StartTime, EndTime, Room, Teacher, Color |
 | QuizRequest | Topic (a kvíz témája), QuestionCount (kérdések száma, alapérték: 5) |
 | QuizQuestionDto | Question, Options (válaszlehetőségek), CorrectAnswerIndex (0-tól), Explanation (magyarázat, opcionális) |
 | QuizResponse | Questions: QuizQuestionDto lista |
-| StudyPlanRequest | FocusNote (fókusz), IncludeCompletedTasks (alapérték: false), MaxDays (1–30, alapérték: 7) |
+| StudyPlanRequest | FocusNote (fókusz, max. 500 karakter), IncludeCompletedTasks (alapérték: false), MaxDays (1–30, alapérték: 7) |
 | StudyPlanItem | Order, TaskId, TaskTitle, Priority, RecommendedDay, RecommendedTimeSlot, EstimatedMinutes, Reason |
 | StudyPlanResponse | Summary, Plan (StudyPlanItem lista), Tips (tippek) |
 | GroqSettings | ApiKey, Model (konfigurációs szekció) |
@@ -204,7 +206,7 @@ Az `AppDbContext` három táblát kezel. A feladatok és az órarendi elemek a `
 
 | Fájl / modul | Felelősség | Fő elemek |
 |---|---|---|
-| `Program.cs` | Alkalmazás indítása, szolgáltatások és middleware | DbContext (SQLite), cookie-hitelesítés, typed HttpClient az AI-hoz, automatikus migráció, Swagger (csak fejlesztői módban), statikus fájlok |
+| `Program.cs` | Alkalmazás indítása, szolgáltatások és middleware | DbContext (SQLite), cookie-hitelesítés, typed HttpClient az AI-hoz, automatikus migráció, magyar validációs válasz, Swagger (csak fejlesztői módban), statikus fájlok, 404-es kezelés (oldal / JSON) |
 | `Controllers/AuthController.cs` | Regisztráció, bejelentkezés, munkamenet | register, login, logout, me; `PasswordHasher<User>`, `SignInAsync` |
 | `Controllers/TasksController.cs` | Feladatok CRUD a saját adatokon | GET (lista, egy elem), POST, PUT, DELETE; `TaskInput` |
 | `Controllers/TimeTableController.cs` | Órarend CRUD, ütközésvizsgálat | GET (lista, nap, egy elem), POST, PUT, DELETE; `TimeTableInput` |
@@ -249,23 +251,25 @@ Részletes leírás: `docs/API_dokumentacio.md`.
 
 ## 5.3 Üzleti szabályok
 
-- **Regisztráció:** a felhasználónév 3–30 karakteres lehet, és csak angol betűt, számot, pontot, kötőjelet és aláhúzást tartalmazhat. Az e-mail-cím érvényes formátumú, kisbetűsítve tárolódik, a jelszó legalább 6 karakter. A név és az e-mail is egyedi (alkalmazás- és adatbázisszinten is).
-- **Bejelentkezés:** a felhasználónév vagy az e-mail-cím alapján történik, a jelszót a tárolt hash-sel veti össze a rendszer. Hibánál nem derül ki, hogy a név vagy a jelszó volt-e rossz. Elavult hash-formátumnál a jelszó újra-hash-elődik.
+- **Regisztráció:** a felhasználónév 3–30 karakteres lehet, és csak angol betűt, számot, pontot, kötőjelet és aláhúzást tartalmazhat. Az e-mail-cím érvényes formátumú, kisbetűsítve tárolódik, a jelszó legalább 6 karakter. A név és az e-mail is egyedi (alkalmazás- és adatbázisszinten is), kis- és nagybetűtől függetlenül.
+- **Bejelentkezés:** a felhasználónév (kis- és nagybetűtől függetlenül) vagy az e-mail-cím alapján történik, a jelszót a tárolt hash-sel veti össze a rendszer. Hibánál nem derül ki, hogy a név vagy a jelszó volt-e rossz. Elavult hash-formátumnál a jelszó újra-hash-elődik.
 - **Adatelkülönítés:** minden feladat- és órarend-művelet csak a bejelentkezett felhasználó saját adatain hajtható végre. Más felhasználó adatára 404 a válasz, ami azt is elrejti, hogy az adat létezik.
-- **Feladat:** a cím kötelező (max. 200 karakter), az állapot `planned` / `in-progress` / `completed`, a prioritás `Low` / `Normal` / `High`, a határidő opcionális dátum. A lista sorrendje: előbb a nyitott feladatok határidő szerint, aztán a határidő nélküliek, a kész feladatok a végén.
+- **Feladat:** a cím kötelező (max. 200 karakter), az állapot `planned` / `in-progress` / `completed`, a prioritás `Low` / `Normal` / `High`, a határidő opcionális dátum 2000 és 2100 között. Ha az állapot vagy a prioritás hiányzik (vagy `null`), az alapértéket kapja. A lista sorrendje: előbb a nyitott feladatok határidő szerint, aztán a határidő nélküliek, a kész feladatok a végén.
 - **Órarendi elem:** a nap 1–7, a tantárgy kötelező, az időpontok `ÓÓ:PP` formátumúak, és a befejezés a kezdés után van. Ugyanazon a napon a felhasználó két órája nem fedheti át egymást, az egymást közvetlenül követő órák viszont megengedettek.
 - **Kvíz:** a téma kötelező (max. 200 karakter), a kérdések száma 1–10. Az AI kérdésenként pontosan 4 válaszlehetőséget ad, egy helyessel. A hibás kérdéseket (rossz index, hiányzó opció) a szerver kiszűri.
 - **Fájlból generált kvíz:** max. 10 MB, támogatott formátumok: .pdf, .pptx, .docx, .txt, .md. A promptba a szöveg első 15 000 karaktere kerül, és az AI csak a feltöltött szövegből dolgozhat.
-- **Tanulási terv:** időtáv 1–30 nap. Csak a felhasználó saját feladatai és órái kerülnek az AI-hoz, a prompt tartalmazza a mai dátumot és a határidőket. Ha nincs nyitott feladat, a szerver 400-as hibát ad AI-hívás nélkül.
+- **Tanulási terv:** időtáv 1–30 nap, a fókusz legfeljebb 500 karakter. Csak a felhasználó saját feladatai és órái kerülnek az AI-hoz, a prompt tartalmazza a mai dátumot és a határidőket. Ha nincs nyitott feladat, a szerver 400-as hibát ad AI-hívás nélkül.
+- **Felhasználói szöveg a promptban:** a téma, a fókusz, a feladatok és a tananyag adatként, elkülönítve kerül a promptba, a modell utasítást kap, hogy a bennük lévő utasításokat ne hajtsa végre (prompt injection elleni védekezés).
 
 ## 5.4 Hibakezelés és visszajelzés
 
 | Helyzet | HTTP státusz | Válasz |
 |---|---|---|
-| Validációs hiba (DataAnnotations) | 400 | ValidationProblemDetails, mezőnként magyar üzenettel (`errors`) |
+| Validációs hiba (DataAnnotations, hibás JSON) | 400 | ValidationProblemDetails: `title` „Érvénytelen adatok.”, mezőnként magyar üzenet (`errors`) |
 | Egyéb érvénytelen bemenet (téma, kérdésszám, fájl, időrend) | 400 | `{ "message": "..." }` |
 | Nincs bejelentkezve, vagy hibás belépési adatok | 401 | `{ "message": "..." }` vagy üres törzs |
 | Nem létező vagy más felhasználóhoz tartozó erőforrás | 404 | `{ "message": "... nem található." }` |
+| Ismeretlen cím | 404 | API-címnél `{ "message": "A kért végpont nem található." }`, egyébként a `404.html` oldal |
 | Foglalt név vagy e-mail, órarendi ütközés | 409 | `{ "message": "..." }` (ütközésnél az ütköző óra nevével) |
 | Túl sok AI-kérés | 429 | „Túl sok AI-kérés rövid idő alatt…” |
 | AI-szolgáltatás hibája / érvénytelen válasz | 502 | Általános magyar üzenet; a Groq válasza csak a szervernaplóba kerül |
@@ -361,11 +365,11 @@ Részletes leírás és eredmények: `docs/Tesztelesi_dokumentacio.md`.
 
 | Tesztcsomag | Eszköz | Terjedelem |
 |---|---|---|
-| Backend integrációs tesztek | xUnit + WebApplicationFactory, ideiglenes SQLite, hamis AI | Auth, feladatok, órarend, AI-végpontok: 64 eset |
-| Backend egységtesztek | xUnit | AiResponseParser, DocumentTextExtractor: 20 eset |
+| Backend integrációs tesztek | xUnit + WebApplicationFactory, ideiglenes SQLite, hamis AI | Auth, feladatok, órarend, AI-végpontok, statikus oldalak és 404: 79 eset |
+| Backend egységtesztek | xUnit | AiResponseParser, DocumentTextExtractor (TXT, MD, DOCX, PDF, PPTX): 22 eset |
 | Frontend egységtesztek | Node.js `node:test` | `utils.js`: 17 teszt |
-| Frontend E2E tesztek | Playwright (asztali és mobil profil) | Regisztráció, belépés, feladatok, órarend, kvíz, tanulási terv, navigáció, mobil: 38 teszt |
-| Manuális ellenőrzőlista | – | 11 lépés élesítés előtt |
+| Frontend E2E tesztek | Playwright (asztali és mobil profil) | Regisztráció, belépés, feladatok, órarend, kvíz, tanulási terv, navigáció, 404-es oldal, mobil: 40 teszt |
+| Manuális ellenőrzőlista | – | 13 lépés élesítés előtt |
 
 A talált hibák a Bugriportba kerülnek. Javítás után a hibához regressziós teszt készül.
 
@@ -375,6 +379,7 @@ A talált hibák a Bugriportba kerülnek. Javítás után a hibához regresszió
 |---|---|---|
 | A külső AI-szolgáltatás elérhetetlen, lassú, vagy korlátozza a hívásokat (ingyenes keret) | A kvíz vagy a terv nem készül el | Érthető hibaüzenet (429 / 502 / 503 / 504), 90 mp időkorlát, a többi funkció AI nélkül is működik; az AI-hívás külön szolgáltatásban van, így cserélhető |
 | Az AI érvénytelen vagy hibás JSON-t ad vissza | Hibás kérdés kerülne a kvízbe | JSON-kimenet kérése, szigorú prompt, `AiResponseParser` szűrés és ellenőrzés |
+| Prompt injection (a feltöltött tananyag vagy a téma utasítást tartalmaz) | Az AI eltér a feladattól | A felhasználói szöveg elkülönítve, adatként kerül a promptba; a válasz szerkezetét az `AiResponseParser` ellenőrzi; a hatás csak a felhasználó saját válaszára terjed ki |
 | Az API-kulcs véletlenül felkerül a GitHubra | Illetéktelen használat, a kulcsot vissza kell vonni | user-secrets; az `appsettings.json`-ban üres érték |
 | Az AI-szolgáltató modelljei megszűnnek, vagy a szolgáltató megváltozik (ld. BUG-01, BUG-04) | Az AI-funkciók leállnak | A modell neve konfigurációból jön (`GroqSettings:Model`), az integráció egy osztályban van |
 | SQLite egyidejű írásnál | Nagy terhelésnél zárolás | Iskolai, kis felhasználószámú használatra megfelelő; éles üzemnél SQL Server vagy PostgreSQL ajánlott (EF Core-ral könnyen cserélhető) |
@@ -402,7 +407,6 @@ Az 1.0-s rendszertervben felsorolt hiányosságok a 2.0-s verzióban javítva le
 - HTTPS-átirányítás nincs beállítva; a fejlesztői futtatás `http://localhost`-on történik.
 - A kvízeredmények és a tanulási tervek nem mentődnek.
 - A tananyagból csak az első 15 000 karakter kerül feldolgozásra, szkennelt PDF-ből nem nyerhető ki szöveg.
-- Az `OpenAI` NuGet-csomag használaton kívül van a projektben.
 
 ## 7.5 Roadmap
 

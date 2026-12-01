@@ -19,6 +19,7 @@ A dokumentum célja a TanulóPortál webalkalmazás elvárt működésének pont
 |---|---|---|
 | 1.0 | 2026. 11. 20. | Első változat (F-01 – F-11, UC-01 – UC-09) a kiinduló kódállapot alapján. |
 | 2.0 | 2026. 12. 01. | Frissítés a 2.0-s kódhoz: cookie-alapú munkamenet, felhasználónkénti adatok, határidő, keresés és szűrés, órarend-felület, kvízfelület és -kiértékelés. Új funkciók: F-12 Irányítópult, F-13 Tanulási terv, F-14 Megjelenés. Új használati esetek: UC-10 – UC-12. Új ábrák: használatieset-diagram, állapotdiagram, képernyőtervek. Új fejezet: 7. Követelmények és tesztek megfeleltetése. |
+| 2.1 | 2026. 12. 01. | A projektátvizsgálás javításai (BUG-33 – BUG-45): a felhasználónév kis- és nagybetűtől független, egységes e-mail-szabály, a határidő értékhatára, 404-es oldal, egységesen magyar validációs üzenetek, jelszó-megjelenítő. |
 
 # 1. Bevezetés
 
@@ -91,8 +92,8 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **F-01 Regisztráció** | |
 |---|---|
 | **Leírás** | A látogató új fiókot hoz létre felhasználónévvel, e-mail-címmel és jelszóval. |
-| **Bemenet** | Felhasználónév (3–30 karakter, angol betű, szám, `.`, `-`, `_`), e-mail-cím, jelszó (min. 6 karakter), jelszó megerősítése. JSON: `username`, `email`, `password`. |
-| **Feldolgozás** | A frontend kliensoldalon ellenőrzi a mezőket, a két jelszó egyezését, és jelzi a jelszó erősségét. A backend újra validál, ellenőrzi a név és az e-mail egyediségét, hash-t készít a jelszóból, és elmenti a felhasználót (az e-mail-címet kisbetűsítve). |
+| **Bemenet** | Felhasználónév (3–30 karakter, angol betű, szám, `.`, `-`, `_`), e-mail-cím (`név@domain.tld` formátum, a felületen és a szerveren azonos szabállyal), jelszó (min. 6 karakter), jelszó megerősítése. JSON: `username`, `email`, `password`. |
+| **Feldolgozás** | A frontend kliensoldalon ellenőrzi a mezőket, a két jelszó egyezését, és jelzi a jelszó erősségét (a beírt jelszó a szem ikonnal megjeleníthető és újra elrejthető). A backend újra validál, ellenőrzi a név és az e-mail egyediségét kis- és nagybetűtől függetlenül, hash-t készít a jelszóból, és elmenti a felhasználót (az e-mail-címet kisbetűsítve). |
 | **Kimenet** | Siker esetén átirányítás a bejelentkezési oldalra „Sikeres regisztráció!” üzenettel és előre kitöltött felhasználónévvel. |
 | **Hibaesetek** | Érvénytelen adat: a hiba az űrlap alatt jelenik meg, a kérés el sem indul. Szerveroldali validációs hiba: 400, mezőnkénti magyar üzenettel. Foglalt felhasználónév vagy e-mail: 409 („Ez a felhasználónév már foglalt.” / „Ezzel az e-mail-címmel már regisztráltak.”). |
 | **Elfogadási kritérium** | Sikeres regisztráció után a felhasználó be tud jelentkezni. Azonos névvel vagy e-mail-címmel (kis- és nagybetűtől függetlenül) nem jön létre második fiók. A jelszó az adatbázisban nem olvasható. |
@@ -103,10 +104,10 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 |---|---|
 | **Leírás** | A regisztrált felhasználó felhasználónévvel vagy e-mail-címmel és jelszóval belép a rendszerbe. |
 | **Bemenet** | Felhasználónév vagy e-mail, jelszó. JSON: `username`, `password`. |
-| **Feldolgozás** | A backend a név vagy az e-mail alapján megkeresi a fiókot, és a jelszót a tárolt hash-sel veti össze. Sikernél munkamenet-cookie-t állít be (`HttpOnly`, `SameSite=Strict`, 7 nap). A frontend a főoldalra irányít. |
+| **Feldolgozás** | A backend a név (kis- és nagybetűtől függetlenül) vagy az e-mail alapján megkeresi a fiókot, és a jelszót a tárolt hash-sel veti össze. Sikernél munkamenet-cookie-t állít be (`HttpOnly`, `SameSite=Strict`, 7 nap). A frontend a főoldalra irányít. |
 | **Kimenet** | Átirányítás a főoldalra (`fooldal.html`), ahol az oldalsávban a felhasználó neve látszik. |
 | **Hibaesetek** | Ismeretlen név vagy hibás jelszó esetén 401 ugyanazzal az üzenettel („Hibás felhasználónév vagy jelszó.”), hogy ne derüljön ki, melyik adat volt rossz. A gomb a kérés idejére le van tiltva. |
-| **Elfogadási kritérium** | Helyes adatokkal (névvel és e-maillel is) a belépés sikerül, hibás adatokkal nem. Hiba után az űrlap használható marad. |
+| **Elfogadási kritérium** | Helyes adatokkal (névvel és e-maillel is, a név betűméretétől függetlenül) a belépés sikerül, hibás adatokkal nem. Hiba után az űrlap használható marad. |
 | **Felelős** | Backend: AuthController (`POST /api/auth/login`), UserLogin. Frontend: `bejelentkezes.html`, `js/auth.js`. |
 | **Állapot** | Kész. |
 
@@ -135,7 +136,7 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **F-05 Új feladat felvétele** | |
 |---|---|
 | **Leírás** | A felhasználó új tanulási feladatot ad hozzá az űrlap kitöltésével. |
-| **Bemenet** | Cím (kötelező, max. 200), leírás (max. 2000), állapot (alapérték: Tervezett), prioritás (alapérték: Normál), határidő (opcionális). |
+| **Bemenet** | Cím (kötelező, max. 200), leírás (max. 2000), állapot (alapérték: Tervezett), prioritás (alapérték: Normál), határidő (opcionális, 2000 és 2100 közötti dátum). |
 | **Feldolgozás** | A frontend ellenőrzi a cím meglétét, majd `POST` kérést küld az `/api/tasks` végpontra. A backend validál, a feladatot a bejelentkezett felhasználóhoz rendeli, és menti. |
 | **Kimenet** | 201 Created a létrehozott feladattal; a lista frissül, az űrlap alapértékre áll, értesítés: „A feladat hozzáadása sikerült.” |
 | **Hibaesetek** | Hiányzó cím: „A feladat címe kötelező.” Érvénytelen állapot vagy prioritás: 400. Szerver- vagy hálózati hiba: hibaüzenet, a lista nem változik. |
@@ -226,7 +227,7 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **Bemenet** | Fókusz (szabad szöveg, opcionális, max. 500 karakter), időtáv 1–30 nap (alapérték: 7), kész feladatok bevonása (alapértelmezésben nem). JSON: `focusNote`, `maxDays`, `includeCompletedTasks`. |
 | **Feldolgozás** | Az oldal először megmutatja, hány nyitott feladat és óra alapján készül a terv. A backend összegyűjti a felhasználó saját adatait, a mai dátummal együtt elküldi az AI-nak, és arra utasítja, hogy kerülje a foglalt órákat, és a sürgős feladatokat tegye előre. A választ az `AiResponseParser` ellenőrzi, sorba rendezi és újraszámozza. |
 | **Kimenet** | Stratégia-összefoglaló; napokra csoportosított idővonal (sorszám, feladat, idősáv, becsült idő, prioritás, indoklás) napi összidővel; tanulási tippek. |
-| **Hibaesetek** | Nincs nyitott feladat: 400 („Nincs olyan feladatod, amiből tanulási tervet lehetne készíteni…”), AI-hívás nélkül. Az időtáv 1–30-on kívül: 400. AI-hibák: ld. F-09. |
+| **Hibaesetek** | Nincs nyitott feladat: 400 („Nincs olyan feladatod, amiből tanulási tervet lehetne készíteni…”), AI-hívás nélkül. Az időtáv 1–30-on kívül vagy 500 karakternél hosszabb fókusz: 400. AI-hibák: ld. F-09. |
 | **Elfogadási kritérium** | A terv csak a felhasználó saját feladataiból és óráiból készül, és napok szerint csoportosítva jelenik meg. |
 | **Felelős** | Backend: AiController (`POST /api/ai/generate-study-plan`), AiService, AiResponseParser. Frontend: `tanulasi-terv.html`, `js/studyplan.js`. |
 | **Állapot** | Kész. |
@@ -437,7 +438,8 @@ A teljes leírás a `docs/API_dokumentacio.md` fájlban található. Minden vég
 
 | Eset | HTTP státusz | A felhasználónak megjelenő üzenet |
 |---|---|---|
-| Érvénytelen regisztrációs vagy feladatadat | 400 | A mezőhöz tartozó magyar üzenet (pl. „Érvénytelen e-mail-cím.”, „A feladat címe kötelező.”) |
+| Érvénytelen regisztrációs vagy feladatadat | 400 | A mezőhöz tartozó magyar üzenet (pl. „Érvénytelen e-mail-cím.”, „A feladat címe kötelező.”, „A határidő 2000 és 2100 közötti dátum lehet.”) |
+| Hibás formátumú kérés (pl. sérült JSON) | 400 | Érvénytelen formátumú adat. |
 | Foglalt felhasználónév / e-mail | 409 | Ez a felhasználónév már foglalt. / Ezzel az e-mail-címmel már regisztráltak. |
 | Hibás belépési adatok | 401 | Hibás felhasználónév vagy jelszó. |
 | Lejárt vagy hiányzó munkamenet | 401 | Átirányítás: „A munkamenet lejárt, jelentkezz be újra.” |
@@ -457,6 +459,7 @@ A teljes leírás a `docs/API_dokumentacio.md` fájlban található. Minden vég
 | AI-időtúllépés | 504 | Az AI szolgáltatás nem válaszolt időben. Próbáld újra! |
 | Váratlan szerverhiba | 500 | Váratlan hiba történt (…). Próbáld újra! |
 | A szerver nem érhető el | – | Nem sikerült elérni a szervert. Fut az alkalmazás? |
+| Ismeretlen oldal / API-cím | 404 | „Az oldal nem található” oldal, vissza a főoldalra / „A kért végpont nem található.” |
 
 # 7. Követelmények és tesztek megfeleltetése
 
@@ -464,17 +467,17 @@ A funkciók ellenőrzését automatizált tesztek végzik (részletek: `docs/Tes
 
 | Funkció | Backend teszt (`Tesztelés/Backend teszt`) | Frontend teszt (`Tesztelés/Frontend teszt`) |
 |---|---|---|
-| F-01 Regisztráció | AuthTests (regisztráció, validáció, ütközések) | auth.spec.js; utils.test.js (validateRegistration) |
-| F-02 Bejelentkezés | AuthTests (névvel, e-maillel, hibás jelszó, cookie) | auth.spec.js |
+| F-01 Regisztráció | AuthTests (regisztráció, validáció, ütközések, betűméret) | auth.spec.js (jelszó-megjelenítő is); utils.test.js (validateRegistration) |
+| F-02 Bejelentkezés | AuthTests (névvel, e-maillel, betűméret, hibás jelszó, cookie) | auth.spec.js |
 | F-03 Kijelentkezés, oldalvédelem | AuthTests (me, logout); minden controller 401-tesztje | auth.spec.js (védett oldalak, kijelentkezés) |
 | F-04 Listázás, szűrés | TasksTests (rendezés, elkülönítés) | tasks.spec.js (keresés, szűrés); utils.test.js (filterTasks) |
-| F-05 Felvétel | TasksTests (CRUD, alapértékek, validáció) | tasks.spec.js (felvétel, „Magas” = High) |
+| F-05 Felvétel | TasksTests (CRUD, alapértékek, validáció, határidő, hibás JSON) | tasks.spec.js (felvétel, „Magas” = High) |
 | F-06 Módosítás, kész jelölés | TasksTests (CRUD, 404) | tasks.spec.js (szerkesztés, pipa) |
 | F-07 Törlés | TasksTests (CRUD, elkülönítés) | tasks.spec.js (törlés, megszakítás) |
 | F-08 Órarend | TimeTableTests (CRUD, validáció, ütközés, elkülönítés) | timetable.spec.js; utils.test.js (overlaps) |
 | F-09 Kvíz témából | AiControllerTests; AiResponseParserTests | quiz.spec.js; utils.test.js (scoreQuiz) |
-| F-10 Kvíz fájlból | AiControllerTests; DocumentTextExtractorTests | quiz.spec.js (feltöltés, típusellenőrzés) |
-| F-11 Hibaüzenetek | AiControllerTests (500 belső részletek nélkül) | quiz.spec.js, studyplan.spec.js (hibaüzenet); tasks.spec.js (XSS); utils.test.js (extractErrorMessage) |
+| F-10 Kvíz fájlból | AiControllerTests; DocumentTextExtractorTests (TXT, MD, DOCX, PDF, PPTX) | quiz.spec.js (feltöltés, típusellenőrzés) |
+| F-11 Hibaüzenetek | AiControllerTests (500 belső részletek nélkül); TasksTests (magyar validációs üzenet); FallbackTests (404) | navigation.spec.js (404-es oldal); quiz.spec.js, studyplan.spec.js (hibaüzenet); tasks.spec.js (XSS); utils.test.js (extractErrorMessage) |
 | F-12 Irányítópult | – | navigation.spec.js (statisztikák); utils.test.js (taskStats, upcomingTasks) |
-| F-13 Tanulási terv | AiControllerTests (saját felhasználó, időtáv) | studyplan.spec.js; utils.test.js (groupPlanByDay) |
+| F-13 Tanulási terv | AiControllerTests (saját felhasználó, időtáv, fókusz hossza) | studyplan.spec.js; utils.test.js (groupPlanByDay) |
 | F-14 Téma, mobilnézet | – | navigation.spec.js (sötét téma); mobil.spec.js |

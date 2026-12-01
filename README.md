@@ -34,7 +34,7 @@ A hallgató egy helyen kezelheti a **feladatait** (határidővel, prioritással)
 ### Előfeltételek
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- (tesztekhez) [Node.js 18+](https://nodejs.org/)
+- (frontend tesztekhez) [Node.js 18+](https://nodejs.org/) – az LTS változat telepítője; telepítés után a terminált újra kell nyitni, és a `node -v` paranccsal ellenőrizhető
 - (AI-funkciókhoz) egy ingyenes Groq API-kulcs: <https://console.groq.com/keys>
 
 ### 1. Klónozás és futtatás
@@ -83,7 +83,7 @@ AFP_TanuloPortal_EKKE/
 │   ├── css/style.css       Közös stíluslap (világos/sötét téma)
 │   ├── js/                 utils, common, layout, auth, dashboard, tasks, timetable, quiz, studyplan
 │   ├── img/favicon.svg     Logó
-│   └── *.html              index, bejelentkezes, regisztracio, fooldal, feladatok, orarend, kviz, tanulasi-terv
+│   └── *.html              index, bejelentkezes, regisztracio, fooldal, feladatok, orarend, kviz, tanulasi-terv, 404
 ├── Tesztelés/
 │   ├── Backend teszt/      xUnit integrációs és egységtesztek
 │   └── Frontend teszt/     Node.js egységtesztek, Playwright E2E tesztek, mock szerver
@@ -104,8 +104,8 @@ dotnet test "Tesztelés/Backend teszt"
 
 # Frontend tesztek
 cd "Tesztelés/Frontend teszt"
-npm install
-npx playwright install chromium
+npm install                    # egyszer
+npx playwright install chromium  # egyszer
 npm run test:unit        # egységtesztek (gyors, böngésző nélkül)
 npm run test:e2e         # böngészős tesztek a valódi backend ellen (elindítja a dotnet run-t)
 npm run test:e2e:mock    # böngészős tesztek .NET nélkül, mock szerverrel
@@ -122,6 +122,9 @@ npm run test:e2e:mock    # böngészős tesztek .NET nélkül, mock szerverrel
 | „Érvénytelen Groq API-kulcs” | Ellenőrizd a kulcsot a <https://console.groq.com/keys> oldalon, és állítsd be újra. |
 | A 5024-es port foglalt | `dotnet run --urls http://localhost:5080` |
 | Bejelentkezés után visszadob a belépésre | Engedélyezd a cookie-kat a böngészőben. HTTP-n a `localhost` címet használd. |
+| `node` / `npm` „is not recognized” | Telepítsd a Node.js LTS-t (<https://nodejs.org/>), majd nyiss új terminált. |
+| Windows: `npm.ps1 cannot be loaded because running scripts is disabled` | PowerShellben egyszer: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, majd nyiss új terminált. (Vagy használd a Parancssort, `cmd`.) |
+| A projektmappában `e2e-test.db` (és `-shm`, `-wal`) fájl van | A régebbi E2E tesztek hagyták ott, nyugodtan törölhető. Az E2E tesztek ma már a rendszer ideiglenes mappáját használják. |
 
 ---
 

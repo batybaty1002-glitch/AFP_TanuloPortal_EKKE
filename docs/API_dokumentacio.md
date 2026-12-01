@@ -13,19 +13,21 @@ Minden hibaválasz egységes formátumú:
 { "message": "Emberi nyelvű, magyar hibaüzenet." }
 ```
 
-Validációs hibánál (400) az ASP.NET Core *ValidationProblemDetails* formátuma jön, az `errors` objektumban mezőnként a magyar üzenetekkel:
+Validációs hibánál (400) a *ValidationProblemDetails* formátum jön, az `errors` objektumban mezőnként a magyar üzenetekkel:
 
 ```json
-{ "title": "One or more validation errors occurred.", "status": 400,
+{ "title": "Érvénytelen adatok.", "status": 400,
   "errors": { "Email": ["Érvénytelen e-mail-cím."] } }
 ```
+
+Hibás formátumú törzsnél (pl. sérült JSON) az üzenet „Érvénytelen formátumú adat.”, hiányzó törzsnél „Hiányzik a kérés törzse.” (az `errors.request` alatt).
 
 | Kód | Jelentés |
 |---|---|
 | 200 / 201 / 204 | Siker (201: létrehozva, a `Location` fejléc az új erőforrásra mutat; 204: nincs törzs) |
 | 400 | Érvénytelen bemenet |
 | 401 | Nincs bejelentkezve / hibás belépési adatok |
-| 404 | Nem található (vagy más felhasználóé) |
+| 404 | Nem található (vagy más felhasználóé). Ismeretlen API-cím: `{ "message": "A kért végpont nem található." }` |
 | 409 | Ütközés (foglalt név vagy e-mail, órarendi ütközés) |
 | 429 | Túl sok AI-kérés |
 | 500 | Váratlan szerverhiba |
@@ -41,8 +43,8 @@ Validációs hibánál (400) az ASP.NET Core *ValidationProblemDetails* formátu
 ```
 | Mező | Szabály |
 |---|---|
-| `username` | kötelező, 3–30 karakter, betű, szám, `.`, `-`, `_` |
-| `email` | kötelező, érvényes e-mail, max. 100 karakter (kisbetűsítve tárolódik) |
+| `username` | kötelező, 3–30 karakter, betű, szám, `.`, `-`, `_`; egyedi, kis- és nagybetűtől függetlenül |
+| `email` | kötelező, `név@domain.tld` formátum, max. 100 karakter (kisbetűsítve tárolódik) |
 | `password` | kötelező, 6–100 karakter |
 
 Válasz: **200** `{ "message": "Sikeres regisztráció! …" }` · **400** validációs hiba · **409** foglalt név vagy e-mail
@@ -51,7 +53,7 @@ Válasz: **200** `{ "message": "Sikeres regisztráció! …" }` · **400** valid
 ```json
 { "username": "kiss_peter", "password": "Titok123" }
 ```
-A `username` mezőbe e-mail-cím is írható. Válasz: **200** + `Set-Cookie`
+A `username` mezőbe e-mail-cím is írható; a felhasználónév kis- és nagybetűtől függetlenül egyezik. Válasz: **200** + `Set-Cookie`
 ```json
 { "message": "Sikeres bejelentkezés!", "user": { "id": 1, "username": "kiss_peter", "email": "peter@example.com" } }
 ```
@@ -96,9 +98,9 @@ Bemenet (`POST` / `PUT`):
 |---|---|---|
 | `title` | kötelező, max. 200 karakter | – |
 | `description` | max. 2000 karakter | `""` |
-| `status` | `planned` \| `in-progress` \| `completed` | `planned` |
-| `priority` | `Low` \| `Normal` \| `High` | `Normal` |
-| `dueDate` | dátum (`yyyy-MM-dd`) vagy `null` | `null` |
+| `status` | `planned` \| `in-progress` \| `completed` (hiányzó vagy `null` → alapérték) | `planned` |
+| `priority` | `Low` \| `Normal` \| `High` (hiányzó vagy `null` → alapérték) | `Normal` |
+| `dueDate` | dátum (`yyyy-MM-dd`) 2000 és 2100 között, vagy `null` | `null` |
 
 ---
 
@@ -161,7 +163,7 @@ A szövegből legfeljebb az első 15 000 karakter kerül az AI-hoz. Hibák: üre
 ```json
 { "focusNote": "Jövő héten ZH", "maxDays": 7, "includeCompletedTasks": false }
 ```
-`maxDays`: 1–30. A terv a bejelentkezett felhasználó feladataiból és órarendjéből készül. Ha nincs nyitott feladat → **400**.
+`focusNote`: opcionális, max. 500 karakter · `maxDays`: 1–30. A terv a bejelentkezett felhasználó feladataiból és órarendjéből készül. Ha nincs nyitott feladat → **400**.
 
 Válasz **200**:
 ```json

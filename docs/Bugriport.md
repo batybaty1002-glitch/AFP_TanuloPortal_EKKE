@@ -5,17 +5,18 @@ A fejlesztés, a végpont-tesztelés és a kódátvizsgálás során talált hib
 | | |
 |---|---|
 | **Projekt** | TanulóPortál webalkalmazás (AFP_TanuloPortal_EKKE) |
-| **Dokumentumverzió** | 2.0 (az 1.0-s Word-bugriport és a 2.0-s kódátvizsgálás egyesítése) |
+| **Dokumentumverzió** | 2.1 (az 1.0-s Word-bugriport, a 2.0-s kódátvizsgálás és a 2.1-es projektátvizsgálás egyesítése) |
 | **Utolsó frissítés** | 2026. 12. 01. |
 | **Fejlesztői környezet** | ASP.NET Core (.NET 10), EF Core (SQLite), Swagger UI, Groq API |
 | **Kapcsolódó dokumentumok** | [Változásnapló](Valtozasnaplo.md), [Tesztelési dokumentáció](Tesztelesi_dokumentacio.md), [Rendszerterv](Rendszerterv.md) |
 
-## A hibák két szakasza
+## A hibák három szakasza
 
 | Szakasz | Azonosítók | Mikor | Hogyan derült ki |
 |---|---|---|---|
 | **1. szakasz – fejlesztés közben** | BUG-01 – BUG-07 | 2026. november (1.0-s bugriport, 2026. 11. 25.) | A backend fejlesztése, az AI-végpont bekötése és a Swagger-tesztelés közben |
 | **2. szakasz – kódátvizsgálás** | BUG-08 – BUG-32 | 2026. 11. 27. | A teljes projekt átnézése (backend, migrációk, frontend), majd a 2.0-s javítások után automatizált tesztek |
+| **3. szakasz – projektátvizsgálás** | BUG-33 – BUG-45 | 2026. 12. 01. | A 2.0 utáni teljes átnézés: kód, konfiguráció, tesztek és minden dokumentum |
 
 ## Súlyossági szintek
 
@@ -34,9 +35,9 @@ A fejlesztés, a végpont-tesztelés és a kódátvizsgálás során talált hib
 |---|---|---|---|
 | 🔴 Kritikus | 8 | 8 | 0 |
 | 🟠 Magas | 6 | 6 | 0 |
-| 🟡 Közepes | 12 | 11 | 1 |
-| ⚪ Alacsony | 6 | 6 | 0 |
-| **Összesen** | **32** | **31** | **1** |
+| 🟡 Közepes | 15 | 14 | 1 |
+| ⚪ Alacsony | 16 | 16 | 0 |
+| **Összesen** | **45** | **44** | **1** |
 
 ## Hibalista
 
@@ -74,6 +75,19 @@ A fejlesztés, a végpont-tesztelés és a kódátvizsgálás során talált hib
 | BUG-30 | 🟠 Magas | Adatbázis | A felhasználónév és az e-mail egyedisége csak az alkalmazásban van ellenőrizve | ✅ Javítva |
 | BUG-31 | 🟡 Közepes | Backend | Nincs `launchSettings.json`: a `dotnet run` Production módban, váratlan porton indul | ✅ Javítva |
 | BUG-32 | 🟠 Magas | Backend | A tanulási terv nem tudja a mai napot, és nem veszi figyelembe a határidőket | ✅ Javítva |
+| BUG-33 | 🟡 Közepes | Backend / Adatbázis | A felhasználónév kis- és nagybetű-érzékeny („Anna” és „anna” két külön fiók lehet) | ✅ Javítva |
+| BUG-34 | 🟡 Közepes | Backend | A `PendingModelChangesWarning` el volt nyomva: egy elfelejtett migráció csak futás közben derülne ki | ✅ Javítva |
+| BUG-35 | 🟡 Közepes | Függőség | Nem hivatalos PDF-csomag (`UglyToad.PdfPig 1.7.0-custom-5`), a PDF- és PPTX-feldolgozás teszt nélkül | ✅ Javítva |
+| BUG-36 | ⚪ Alacsony | Backend | Angol nyelvű hibaüzenetek `null` mezőnél és hibás JSON-nál | ✅ Javítva |
+| BUG-37 | ⚪ Alacsony | Biztonság | A tanulási terv fókusza szerveroldalon nem volt korlátozva; prompt injection elleni utasítás hiányzott | ✅ Javítva |
+| BUG-38 | ⚪ Alacsony | Adatbázis | A 2.0 előtti órarendi időpontok formátuma („8:00”) hibás rendezést és ütközésvizsgálatot okozhat | ✅ Javítva |
+| BUG-39 | ⚪ Alacsony | Backend | Eltérő e-mail-ellenőrzés: a szerver elfogadta a pont nélküli domaint (`valaki@domain`) | ✅ Javítva |
+| BUG-40 | ⚪ Alacsony | Backend | A határidőnek nem volt értékhatára (pl. 0001-es vagy 9999-es év) | ✅ Javítva |
+| BUG-41 | ⚪ Alacsony | Backend / Frontend | Nem volt 404-es oldal: elírt címre üres oldal jött | ✅ Javítva |
+| BUG-42 | ⚪ Alacsony | Függőség | Felesleges csomagok: a nem használt `OpenAI`, és két párhuzamos OpenAPI-megoldás | ✅ Javítva |
+| BUG-43 | ⚪ Alacsony | Tesztelés | Az E2E teszt-adatbázis (`e2e-test.db`) a projekt gyökerében halmozódott | ✅ Javítva |
+| BUG-44 | ⚪ Alacsony | Dokumentáció | Eltérések és elavult részek a dokumentumokban | ✅ Javítva |
+| BUG-45 | ⚪ Alacsony | Frontend | Felületi apróságok: a jelszó-megjelenítő ikonja nem váltott, hiányzó `<label>`, felesleges egymásba ágyazás | ✅ Javítva |
 
 
 ---
@@ -259,7 +273,7 @@ A fejlesztés, a végpont-tesztelés és a kódátvizsgálás során talált hib
 ### BUG-25 – Adatbázisfájl a repóban, hiányos `.gitignore`
 - **Súlyosság:** 🟡 Közepes · **Fájl:** `.gitignore`
 - **Leírás:** a `.gitignore` csak a `bin/` és az `obj/` mappát tartalmazta. A `tanuloportal.db` (felhasználók jelszó-hash-eivel) fel van töltve a repóba, ami csapatmunkában ütközéseket is okoz.
-- **Javítás:** a `.gitignore` kizárja a `*.db`, `.vs/`, `node_modules/` és a tesztkimenetek fájljait. **Teendő:** a fájlt egyszer el kell távolítani a verziókövetésből: `git rm --cached tanuloportal.db`.
+- **Javítás:** a `.gitignore` kizárja a `*.db`, `.vs/`, `node_modules/` és a tesztkimenetek fájljait. A fájl a verziókövetésből is törölve lett (`git rm --cached tanuloportal.db`, 2026. 11. 29.).
 
 ### BUG-26 – Órarend: nincs időrend- és ütközésvizsgálat
 - **Súlyosság:** 🟡 Közepes · **Fájl:** `TimeTableController.cs`
@@ -299,11 +313,108 @@ A fejlesztés, a végpont-tesztelés és a kódátvizsgálás során talált hib
 - **Leírás:** a prompt nem tartalmazta a mai dátumot, ezért az AI tetszőleges napra kezdhette a tervet. A feladatoknak határidejük sem volt.
 - **Javítás:** a feladatok új `DueDate` mezőt kaptak, a prompt pedig tartalmazza a mai dátumot és napot, valamint a határidőket. Ha a felhasználónak nincs nyitott feladata, érthető 400-as hibaüzenet jön, felesleges AI-hívás nélkül.
 
+## 3. szakasz – projektátvizsgálás során talált hibák (BUG-33 – BUG-45)
+
+> A 2.1-es átvizsgálás (2026. 12. 01.) a 2.0 utáni teljes projektet nézte át. Minden javítást a csapat gépén lefuttatott tesztek igazoltak (2026. 12. 01.): backend 101 / 101, E2E a valódi backenddel 40 / 40 sikeres.
+
+### BUG-33 – A felhasználónév kis- és nagybetű-érzékeny
+- **Súlyosság:** 🟡 Közepes · **Érintett fájlok:** `Controllers/AuthController.cs`, új migráció `20261201120000_NormalizeUserData`
+- **Leírás:** az e-mail-címet a rendszer kisbetűsítve tárolta, a felhasználónevet nem. Az SQLite alapértelmezett összehasonlítása kis- és nagybetű-érzékeny, ezért az „Anna” és az „anna” két külön fiók lehetett, és az egyedi index sem akadályozta meg. Belépésnél pontos egyezés kellett.
+- **Reprodukálás:** 1. Regisztrálj „Anna” névvel. 2. Regisztrálj „anna” névvel, másik e-mail-címmel. 3. Próbálj belépni „ANNA” névvel.
+- **Elvárt:** a második regisztráció 409-et ad, a belépés kis- és nagybetűtől függetlenül sikerül.
+- **Tényleges:** a második regisztráció sikerült, az „ANNA” belépés 401-et adott.
+- **Javítás:** a regisztráció és a belépés kisbetűsítve hasonlít. Az új migráció egyedi indexet hoz létre a `lower(Username)` kifejezésre. Ha egy régi adatbázisban már van ilyen ütközés, a későbbi fiók nevéhez hozzáfűzi az azonosítóját (pl. `anna_2`), a fiók e-maillel továbbra is elérhető.
+- **Ellenőrző tesztek:** `AuthTests.Register_DuplicateUsername_DifferentCase_ReturnsConflict`, `AuthTests.Login_UsernameIsCaseInsensitive`.
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-34 – El volt nyomva a „függőben lévő modellváltozás” figyelmeztetés
+- **Súlyosság:** 🟡 Közepes · **Érintett fájl:** `Program.cs`
+- **Leírás:** a 2.0-s migráció .NET nélkül készült, ezért óvatosságból el lett nyomva az EF Core `PendingModelChangesWarning` figyelmeztetése. Ez elfedi, ha valaki módosít egy modellt, de elfelejt migrációt készíteni: a hiba csak futás közben, SQL-hibaként derülne ki.
+- **Javítás:** az elnyomás kikerült. Ha a modell és a migrációk eltérnek, az alkalmazás induláskor egyértelmű hibát ad. Ezt minden backend teszt indításkor ellenőrzi.
+- **Ellenőrzés:** a backend tesztek indulása (mind a 101 eset az alkalmazás indításával kezdődik).
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-35 – Nem hivatalos PDF-csomag, teszteletlen PDF- és PPTX-feldolgozás
+- **Súlyosság:** 🟡 Közepes · **Érintett fájlok:** `TanuloPortal.csproj`, `Tesztelés/Backend teszt/DocumentTextExtractorTests.cs`
+- **Leírás:** a projekt az `UglyToad.PdfPig 1.7.0-custom-5` egyedi elnevezésű előzetes kiadást használta. A karbantartott hivatalos csomag neve `PdfPig`. A PDF- és PPTX-szövegkinyerést egyetlen teszt sem ellenőrizte.
+- **Javítás:** csere a hivatalos `PdfPig 0.1.16` stabil verzióra (a névtér és az API változatlan). Két új teszt: egy kódból előállított PDF és egy kétdiás PPTX szövegének kinyerése.
+- **Ellenőrző tesztek:** `DocumentTextExtractorTests.Pdf_TextIsExtracted`, `DocumentTextExtractorTests.Pptx_TextOfEverySlideIsExtracted`.
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-36 – Angol nyelvű hibaüzenetek
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `Program.cs`, `Models/TaskInput.cs`, `Models/AiDtos.cs`
+- **Leírás:** ha a kliens `null` értéket küldött a `status`, `priority` vagy `topic` mezőben, illetve hibás JSON-t, a válasz angol volt (pl. „The Status field is required.”, „'t' is an invalid start of a property name…”).
+- **Javítás:** a keretrendszer automatikus, angol üzenetű `[Required]` ellenőrzése ki lett kapcsolva (a kötelező mezőket a DTO-k magyar üzenetű attribútumai jelölik). A `null` állapot és prioritás az alapértéket kapja, a validációs válasz pedig egységesen magyar („Érvénytelen adatok.”, „Érvénytelen formátumú adat.”, „Hiányzik a kérés törzse.”).
+- **Ellenőrző tesztek:** `TasksTests.Create_NullStatusAndPriority_UsesDefaults`, `TasksTests.Create_MalformedJson_ReturnsHungarianValidationError`, `AiControllerTests.Quiz_NullTopic_ReturnsHungarianMessage`.
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-37 – Korlátlan fókuszszöveg, prompt injection
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `Models/StudyPlan.cs`, `Services/AiService.cs`
+- **Leírás:** a tanulási terv fókusz mezőjét csak a böngésző korlátozta 500 karakterre, API-n keresztül tetszőlegesen hosszú szöveg mehetett az AI-hoz. A felhasználói szövegek (téma, fókusz, feladatok, tananyag) utasításként is értelmezhetők voltak a promptban.
+- **Javítás:** szerveroldali `[StringLength(500)]`. Minden prompt kifejezetten adatként jelöli a felhasználói szöveget, és utasítja a modellt, hogy a benne lévő utasításokat ne hajtsa végre. (Ez csökkenti, de nem zárja ki teljesen a kockázatot; a hatás csak a felhasználó saját fiókjára terjed ki.)
+- **Ellenőrző teszt:** `AiControllerTests.StudyPlan_TooLongFocusNote_ReturnsBadRequest`.
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-38 – Régi formátumú órarendi időpontok
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájl:** új migráció `20261201120000_NormalizeUserData`
+- **Leírás:** a 2.0 előtt az API nem ellenőrizte az időpontok formátumát, így a régi adatok között lehet „8:00” alakú érték. Az időrendi rendezés és az ütközésvizsgálat szöveges összehasonlítást használ, ami ilyenkor rossz eredményt ad („8:00” > „10:00”).
+- **Javítás:** a migráció a `H:PP` alakú időpontokat `0H:PP` alakra egészíti ki. Az új adatokat a 2.0 óta validáció védi.
+- **Ellenőrzés:** az SQL-t régi adatokat tartalmazó SQLite adatbázison ellenőriztük (`8:00` → `08:00`). Automatizált migrációs teszt nincs (ld. Tesztelési dokumentáció 7. fejezet).
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-39 – Eltérő e-mail-ellenőrzés
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájl:** `Models/UserRegister.cs`
+- **Leírás:** a szerver `[EmailAddress]` ellenőrzése elfogadta a pont nélküli domaint (`valaki@domain`), a felület nem.
+- **Javítás:** a szerveren is ugyanaz a szabály, mint a felületen (`név@domain.tld`).
+- **Ellenőrző teszt:** `AuthTests.Register_InvalidData_ReturnsBadRequest` (új eset: `valaki@domain`).
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-40 – A határidőnek nem volt értékhatára
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `Models/TaskInput.cs`, `wwwroot/feladatok.html`
+- **Leírás:** API-n keresztül 0001-es vagy 9999-es évszámú határidő is elmenthető volt.
+- **Javítás:** a határidő 2000 és 2100 közötti dátum lehet (szerveroldali ellenőrzés, a dátummezőn `min`/`max`).
+- **Ellenőrző teszt:** `TasksTests.Create_DueDateOutOfRange_ReturnsBadRequest` (2 eset).
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-41 – Nem volt 404-es oldal
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `Program.cs`, új `wwwroot/404.html`
+- **Leírás:** elírt címre üres oldal jött, ismeretlen API-címre üres 404-es válasz.
+- **Javítás:** új 404-es oldal (vissza a főoldalra vagy a nyitóoldalra), ismeretlen API-címre `{ "message": "A kért végpont nem található." }`. A routing a statikus fájlok kiszolgálása mögé került, hogy a „minden más cím” útvonal ne nyelje el a létező fájlokat (erre is van teszt).
+- **Ellenőrző tesztek:** `FallbackTests` (6 eset: a gyökércím, a statikus fájlok, az ismeretlen oldal és az ismeretlen API-cím), E2E 40.
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-42 – Felesleges csomagok
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `TanuloPortal.csproj`, `Program.cs`
+- **Leírás:** az `OpenAI` NuGet-csomag nem volt használatban. Két OpenAPI-megoldás futott párhuzamosan: a `Microsoft.AspNetCore.OpenApi` (`/openapi/v1.json`) és a Swashbuckle (`/swagger`).
+- **Javítás:** az `OpenAI` és a `Microsoft.AspNetCore.OpenApi` csomag kikerült, a Swagger (Swashbuckle) maradt.
+- **Ellenőrzés:** a projekt fordítása (`dotnet build` / `dotnet test`).
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-43 – Az E2E teszt-adatbázis a projekt gyökerében halmozódott
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájl:** `Tesztelés/Frontend teszt/playwright.config.js`
+- **Leírás:** a valódi backenddel futó E2E teszt az `e2e-test.db` fájlt a projekt gyökerébe írta (mert a `dotnet run` a projektmappából fut). A fájl soha nem törlődött, és futásonként nőtt. (A `.gitignore` kizárta, így a repóba nem került.)
+- **Javítás:** minden futás új, ideiglenes adatbázist kap a rendszer temp mappájában (`tanuloportal-e2e`). A projektmappában maradt régi `e2e-test.db`, `e2e-test.db-shm` és `e2e-test.db-wal` fájl kézzel törölhető.
+- **Ellenőrzés:** `npm run test:e2e` futtatása.
+- **Állapot:** ✅ Javítva (2026. 12. 01., tesztekkel igazolva)
+
+### BUG-44 – Eltérések a dokumentációban
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `docs/*.md`, `README.md`
+- **Leírás:** a Rendszerterv 11 lépéses manuális ellenőrzőlistát írt (valójában 13). A BUG-25 és a Változásnapló elavult teendőt tartalmazott (`git rm --cached`, ami már megtörtént). A Tesztelési dokumentáció a 38 E2E tesztet kétszer számolta az összesítésben (177 „teszteset”), és egy tesztnél 3 esetet írt 4 helyett. A README-ből hiányzott a Node.js telepítése és a Windows `npm.ps1 cannot be loaded` hiba megoldása.
+- **Javítás:** az adatok javítva, a README hibaelhárítási táblázata kiegészítve.
+- **Állapot:** ✅ Javítva (2026. 12. 01.)
+
+### BUG-45 – Felületi apróságok
+- **Súlyosság:** ⚪ Alacsony · **Érintett fájlok:** `wwwroot/js/common.js`, `bejelentkezes.html`, `regisztracio.html`, `kviz.html`, `orarend.html`, `css/style.css`
+- **Leírás:** a jelszó-megjelenítő gomb ikonja és akadálymentes állapota nem váltott. A kvízoldalon a fájlfeltöltő felirata `<span>` volt `<label>` helyett. Az órarend színválasztója két azonos osztályú, egymásba ágyazott elemből állt.
+- **Javítás:** az ikon (szem / áthúzott szem) és az `aria-pressed` állapot vált, a feliratból valódi `<label>` lett, a színválasztó szerkezete letisztult.
+- **Ellenőrző teszt:** E2E 39 („a jelszó megjeleníthető és újra elrejthető”).
+- **Állapot:** ✅ Javítva (2026. 12. 01.)
+
 ---
 
 ## Új hiba felvétele (útmutató)
 
-1. Adj neki egy új, sorban következő azonosítót (a következő: **BUG-33**).
+1. Adj neki egy új, sorban következő azonosítót (a következő: **BUG-46**).
 2. Vedd fel a **Hibalista** táblázatba, és frissítsd az **Összesítés** táblázatot.
 3. A **Részletes leírások** végére írj egy új bejegyzést a meglévők szerkezete szerint: súlyosság, érintett fájlok, talált (dátum, ki), leírás, reprodukálás lépései, elvárt és tényleges viselkedés, ok, javítás, ellenőrző teszt, állapot. A reprodukálás legyen olyan konkrét, hogy más gépen is visszakereshető legyen.
 4. A kezdeti állapot: Nyitott. Javítás után írd be a javítás leírását és dátumát, állítsd az állapotot Javítva értékre, és **írj hozzá regressziós tesztet** (`Tesztelés/Backend teszt` vagy `Tesztelés/Frontend teszt`). A teszt nevében vagy megjegyzésében hivatkozz a hiba azonosítójára.
