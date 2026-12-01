@@ -13,7 +13,7 @@
 | Verzió | Dátum | Változás |
 |---|---|---|
 | 2.0 | 2026. 11. 27. | Első változat: tesztstratégia, futtatás, tesztesetek, eredmények. |
-| 2.1 | 2026. 12. 01. | Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
+| 2.1 | 2026. 12. 01. | A backend tesztek eredménye: 84 / 84 sikeres. Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
 
 ## 1. Tesztstratégia
 
@@ -32,8 +32,8 @@ A tesztelés három szinten (egység-, integrációs és végponttól végpontig
 
 | Elem | Automatizált tesztek (fejlesztő) | Csapat gépe (kitöltendő) |
 |---|---|---|
-| Operációs rendszer | Linux (konténer) | Windows … |
-| .NET SDK | – (nem volt telepítve, a backend tesztek ezért nem futottak) | 10.0.… |
+| Operációs rendszer | Linux (konténer) | Windows |
+| .NET SDK | – (nem volt telepítve, a backend tesztek ezért nem futottak) | .NET 10 (`net10.0`) |
 | Node.js | 22.x | … |
 | Böngésző | Google Chrome (Playwright, asztali profil és Pixel 7 mobil emuláció) | Chromium (Playwright) / Chrome, Edge, Firefox (manuális) |
 | Backend az E2E tesztekhez | Node.js mock szerver (`mock-server.js`) | valódi ASP.NET Core backend (`npm run test:e2e`) |
@@ -83,10 +83,20 @@ Megjegyzés: a `test:e2e` első futásakor a .NET projekt lefordul, ez 1–2 per
 | Frontend egységtesztek | 17 | ✅ **17 / 17 sikeres** | Node.js 22, 2026. 11. 27. |
 | Frontend E2E – asztali (Chrome) | 36 | ✅ **36 / 36 sikeres** | mock szerver módban, 2026. 11. 27. |
 | Frontend E2E – mobil (Pixel 7) | 2 | ✅ **2 / 2 sikeres** | mock szerver módban, 2026. 11. 27. |
-| Backend (xUnit) | 54 tesztmetódus, **84 eset** | ⏳ **futtatandó** | A fejlesztői környezetben nem volt .NET SDK, ezért ezeket a csapatnak kell lefuttatnia: `dotnet test "Tesztelés/Backend teszt"` |
+| Backend (xUnit) | 54 tesztmetódus, **84 eset** | ✅ **84 / 84 sikeres** | A csapat gépén (Windows, .NET 10), 2026. 12. 01.; `dotnet test "Tesztelés/Backend teszt"`, futási idő: 21,1 mp |
 | Frontend E2E – valódi backenddel | 38 | ⏳ **futtatandó** | `npm run test:e2e` (.NET SDK kell hozzá) |
 
-> **Kitöltendő a csapat által:** a backend és a valódi backenddel futó E2E tesztek lefutása után írjátok be ide a dátumot és az eredményt (pl. „84 / 84 sikeres – 2026. 11. 28.”). Ha valamelyik teszt elbukik, rögzítsétek a [Bugriportban](Bugriport.md) új azonosítóval.
+> **Kitöltendő a csapat által:** a valódi backenddel futó E2E tesztek (`npm run test:e2e`) lefutása után írjátok be ide a dátumot és az eredményt. Ha valamelyik teszt elbukik, rögzítsétek a [Bugriportban](Bugriport.md) új azonosítóval.
+
+**A backend tesztek futtatásának kimenete (2026. 12. 01.):**
+
+```
+TanuloPortal.Tests test net10.0 succeeded (21,2s)
+Test summary: total: 84; failed: 0; succeeded: 84; skipped: 0; duration: 21,1s
+Build succeeded in 40,8s
+```
+
+A sikeres futás egyben azt is igazolja, hogy a projekt (a `TanuloPortal.csproj` és a tesztprojekt is) hiba nélkül lefordul, és a 4 migráció egy üres adatbázison helyesen lefut (minden tesztosztály új adatbázist hoz létre).
 
 ### Az E2E tesztek fejlesztése során talált és javított hibák
 - A tesztírás közben két felületi elrendezési hiba derült ki: a rácsban lévő kártyák függőlegesen elcsúsztak, és a heti órarend nem fért ki egy keskeny oszlopban (lemaradt a péntek). Mindkettő javítva lett: a rácsokban nincs extra margó, az órarend teljes szélességű lett. Ezek a javítások már az első kiadásban benne vannak, ezért külön BUG-azonosítót nem kaptak.
@@ -101,85 +111,85 @@ Megjegyzés: a `test:e2e` első futásakor a .NET projekt lefordul, ez 1–2 per
 
 | # | Teszt | Esetek | Eredmény |
 |---|---|---|---|
-| 1 | `Register_ValidData_ReturnsOk` | 1 | ⏳ futtatandó |
-| 2 | `Register_DuplicateUsername_ReturnsConflict` | 1 | ⏳ futtatandó |
-| 3 | `Register_DuplicateEmail_CaseInsensitive_ReturnsConflict` | 1 | ⏳ futtatandó |
-| 4 | `Register_InvalidData_ReturnsBadRequest` | 5 | ⏳ futtatandó |
-| 5 | `Login_WithUsername_SetsAuthCookie` | 1 | ⏳ futtatandó |
-| 6 | `Login_WithEmail_Works` | 1 | ⏳ futtatandó |
-| 7 | `Login_WrongPassword_ReturnsUnauthorized` | 1 | ⏳ futtatandó |
-| 8 | `Login_UnknownUser_ReturnsUnauthorized` | 1 | ⏳ futtatandó |
-| 9 | `Me_WithoutLogin_ReturnsUnauthorized` | 1 | ⏳ futtatandó |
-| 10 | `Me_AfterLogin_ReturnsCurrentUser` | 1 | ⏳ futtatandó |
-| 11 | `Logout_ClearsSession` | 1 | ⏳ futtatandó |
+| 1 | `Register_ValidData_ReturnsOk` | 1 | ✅ sikeres |
+| 2 | `Register_DuplicateUsername_ReturnsConflict` | 1 | ✅ sikeres |
+| 3 | `Register_DuplicateEmail_CaseInsensitive_ReturnsConflict` | 1 | ✅ sikeres |
+| 4 | `Register_InvalidData_ReturnsBadRequest` | 5 | ✅ sikeres |
+| 5 | `Login_WithUsername_SetsAuthCookie` | 1 | ✅ sikeres |
+| 6 | `Login_WithEmail_Works` | 1 | ✅ sikeres |
+| 7 | `Login_WrongPassword_ReturnsUnauthorized` | 1 | ✅ sikeres |
+| 8 | `Login_UnknownUser_ReturnsUnauthorized` | 1 | ✅ sikeres |
+| 9 | `Me_WithoutLogin_ReturnsUnauthorized` | 1 | ✅ sikeres |
+| 10 | `Me_AfterLogin_ReturnsCurrentUser` | 1 | ✅ sikeres |
+| 11 | `Logout_ClearsSession` | 1 | ✅ sikeres |
 
 **TasksTests.cs**
 
 | # | Teszt | Esetek | Eredmény |
 |---|---|---|---|
-| 1 | `Endpoints_WithoutLogin_ReturnUnauthorized` | 4 | ⏳ futtatandó |
-| 2 | `NewUser_HasEmptyTaskList` | 1 | ⏳ futtatandó |
-| 3 | `Create_Read_Update_Delete_FullFlow` | 1 | ⏳ futtatandó |
-| 4 | `Create_DefaultsStatusAndPriority` | 1 | ⏳ futtatandó |
-| 5 | `Create_InvalidData_ReturnsBadRequest` | 5 | ⏳ futtatandó |
-| 6 | `Create_TooLongTitle_ReturnsBadRequest` | 1 | ⏳ futtatandó |
-| 7 | `Client_CannotOverrideIdOrOwner` | 1 | ⏳ futtatandó |
-| 8 | `Users_CannotSeeOrModifyEachOthersTasks` | 1 | ⏳ futtatandó |
-| 9 | `GetTasks_OpenTasksFirst_ThenByDueDate` | 1 | ⏳ futtatandó |
-| 10 | `Update_NonExistingTask_ReturnsNotFound` | 1 | ⏳ futtatandó |
+| 1 | `Endpoints_WithoutLogin_ReturnUnauthorized` | 4 | ✅ sikeres |
+| 2 | `NewUser_HasEmptyTaskList` | 1 | ✅ sikeres |
+| 3 | `Create_Read_Update_Delete_FullFlow` | 1 | ✅ sikeres |
+| 4 | `Create_DefaultsStatusAndPriority` | 1 | ✅ sikeres |
+| 5 | `Create_InvalidData_ReturnsBadRequest` | 5 | ✅ sikeres |
+| 6 | `Create_TooLongTitle_ReturnsBadRequest` | 1 | ✅ sikeres |
+| 7 | `Client_CannotOverrideIdOrOwner` | 1 | ✅ sikeres |
+| 8 | `Users_CannotSeeOrModifyEachOthersTasks` | 1 | ✅ sikeres |
+| 9 | `GetTasks_OpenTasksFirst_ThenByDueDate` | 1 | ✅ sikeres |
+| 10 | `Update_NonExistingTask_ReturnsNotFound` | 1 | ✅ sikeres |
 
 **TimeTableTests.cs**
 
 | # | Teszt | Esetek | Eredmény |
 |---|---|---|---|
-| 1 | `Get_WithoutLogin_ReturnsUnauthorized` | 1 | ⏳ futtatandó |
-| 2 | `Create_Update_Delete_FullFlow` | 1 | ⏳ futtatandó |
-| 3 | `Create_WithoutColor_UsesDefault` | 1 | ⏳ futtatandó |
-| 4 | `Get_IsOrderedByDayThenTime` | 1 | ⏳ futtatandó |
-| 5 | `GetByDay_FiltersAndValidates` | 1 | ⏳ futtatandó |
-| 6 | `Create_InvalidData_ReturnsBadRequest` | 7 | ⏳ futtatandó |
-| 7 | `Create_InvalidColor_ReturnsBadRequest` | 1 | ⏳ futtatandó |
-| 8 | `Create_OverlappingLesson_ReturnsConflict` | 1 | ⏳ futtatandó |
-| 9 | `Create_AdjacentLessons_AreAllowed` | 1 | ⏳ futtatandó |
-| 10 | `Update_SameLesson_DoesNotConflictWithItself` | 1 | ⏳ futtatandó |
-| 11 | `Users_HaveSeparateTimetables_AndNoCrossConflicts` | 1 | ⏳ futtatandó |
+| 1 | `Get_WithoutLogin_ReturnsUnauthorized` | 1 | ✅ sikeres |
+| 2 | `Create_Update_Delete_FullFlow` | 1 | ✅ sikeres |
+| 3 | `Create_WithoutColor_UsesDefault` | 1 | ✅ sikeres |
+| 4 | `Get_IsOrderedByDayThenTime` | 1 | ✅ sikeres |
+| 5 | `GetByDay_FiltersAndValidates` | 1 | ✅ sikeres |
+| 6 | `Create_InvalidData_ReturnsBadRequest` | 7 | ✅ sikeres |
+| 7 | `Create_InvalidColor_ReturnsBadRequest` | 1 | ✅ sikeres |
+| 8 | `Create_OverlappingLesson_ReturnsConflict` | 1 | ✅ sikeres |
+| 9 | `Create_AdjacentLessons_AreAllowed` | 1 | ✅ sikeres |
+| 10 | `Update_SameLesson_DoesNotConflictWithItself` | 1 | ✅ sikeres |
+| 11 | `Users_HaveSeparateTimetables_AndNoCrossConflicts` | 1 | ✅ sikeres |
 
 **AiControllerTests.cs**
 
 | # | Teszt | Esetek | Eredmény |
 |---|---|---|---|
-| 1 | `Quiz_WithoutLogin_ReturnsUnauthorized` | 1 | ⏳ futtatandó |
-| 2 | `Quiz_ValidRequest_ReturnsQuestions` | 1 | ⏳ futtatandó |
-| 3 | `Quiz_InvalidRequest_ReturnsBadRequest` | 4 | ⏳ futtatandó |
-| 4 | `Quiz_AiServiceError_ReturnsItsStatusAndMessage` | 1 | ⏳ futtatandó |
-| 5 | `Quiz_UnexpectedError_ReturnsGeneric500WithoutInternalDetails` | 1 | ⏳ futtatandó |
-| 6 | `QuizFromFile_TextFile_ExtractsTextAndReturnsQuiz` | 1 | ⏳ futtatandó |
-| 7 | `QuizFromFile_UnsupportedExtension_ReturnsBadRequest` | 1 | ⏳ futtatandó |
-| 8 | `QuizFromFile_EmptyText_ReturnsBadRequest` | 1 | ⏳ futtatandó |
-| 9 | `QuizFromFile_NoFile_ReturnsBadRequest` | 1 | ⏳ futtatandó |
-| 10 | `StudyPlan_UsesCurrentUsersId` | 1 | ⏳ futtatandó |
-| 11 | `StudyPlan_InvalidDays_ReturnsBadRequest` | 2 | ⏳ futtatandó |
+| 1 | `Quiz_WithoutLogin_ReturnsUnauthorized` | 1 | ✅ sikeres |
+| 2 | `Quiz_ValidRequest_ReturnsQuestions` | 1 | ✅ sikeres |
+| 3 | `Quiz_InvalidRequest_ReturnsBadRequest` | 4 | ✅ sikeres |
+| 4 | `Quiz_AiServiceError_ReturnsItsStatusAndMessage` | 1 | ✅ sikeres |
+| 5 | `Quiz_UnexpectedError_ReturnsGeneric500WithoutInternalDetails` | 1 | ✅ sikeres |
+| 6 | `QuizFromFile_TextFile_ExtractsTextAndReturnsQuiz` | 1 | ✅ sikeres |
+| 7 | `QuizFromFile_UnsupportedExtension_ReturnsBadRequest` | 1 | ✅ sikeres |
+| 8 | `QuizFromFile_EmptyText_ReturnsBadRequest` | 1 | ✅ sikeres |
+| 9 | `QuizFromFile_NoFile_ReturnsBadRequest` | 1 | ✅ sikeres |
+| 10 | `StudyPlan_UsesCurrentUsersId` | 1 | ✅ sikeres |
+| 11 | `StudyPlan_InvalidDays_ReturnsBadRequest` | 2 | ✅ sikeres |
 
 **AiResponseParserTests.cs**
 
 | # | Teszt | Esetek | Eredmény |
 |---|---|---|---|
-| 1 | `ExtractJson_RemovesMarkdownFence` | 1 | ⏳ futtatandó |
-| 2 | `ExtractJson_InvalidInput_ReturnsEmptyObject` | 3 | ⏳ futtatandó |
-| 3 | `ParseQuiz_ValidJson_ReturnsQuestions` | 1 | ⏳ futtatandó |
-| 4 | `ParseQuiz_DropsInvalidQuestions` | 1 | ⏳ futtatandó |
-| 5 | `ParseQuiz_LimitsToRequestedCount` | 1 | ⏳ futtatandó |
-| 6 | `ParseQuiz_NoUsableQuestions_ThrowsAiServiceException` | 3 | ⏳ futtatandó |
-| 7 | `ParseStudyPlan_RenumbersAndClamps` | 1 | ⏳ futtatandó |
-| 8 | `ParseStudyPlan_InvalidJson_ThrowsAiServiceException` | 1 | ⏳ futtatandó |
+| 1 | `ExtractJson_RemovesMarkdownFence` | 1 | ✅ sikeres |
+| 2 | `ExtractJson_InvalidInput_ReturnsEmptyObject` | 3 | ✅ sikeres |
+| 3 | `ParseQuiz_ValidJson_ReturnsQuestions` | 1 | ✅ sikeres |
+| 4 | `ParseQuiz_DropsInvalidQuestions` | 1 | ✅ sikeres |
+| 5 | `ParseQuiz_LimitsToRequestedCount` | 1 | ✅ sikeres |
+| 6 | `ParseQuiz_NoUsableQuestions_ThrowsAiServiceException` | 3 | ✅ sikeres |
+| 7 | `ParseStudyPlan_RenumbersAndClamps` | 1 | ✅ sikeres |
+| 8 | `ParseStudyPlan_InvalidJson_ThrowsAiServiceException` | 1 | ✅ sikeres |
 
 **DocumentTextExtractorTests.cs**
 
 | # | Teszt | Esetek | Eredmény |
 |---|---|---|---|
-| 1 | `Txt_And_Md_AreReadAsUtf8` | 3 | ⏳ futtatandó |
-| 2 | `Docx_ParagraphsAreSeparated` | 1 | ⏳ futtatandó |
-| 3 | `UnsupportedExtension_Throws` | 3 | ⏳ futtatandó |
+| 1 | `Txt_And_Md_AreReadAsUtf8` | 3 | ✅ sikeres |
+| 2 | `Docx_ParagraphsAreSeparated` | 1 | ✅ sikeres |
+| 3 | `UnsupportedExtension_Throws` | 3 | ✅ sikeres |
 
 ### Frontend egységtesztek (`unit/utils.test.js`)
 
