@@ -3,6 +3,10 @@
  * A valódi ASP.NET Core API viselkedését utánozza (memóriában tárolt adatokkal),
  * így a frontend .NET nélkül is kipróbálható és tesztelhető.
  *
+ * FIGYELEM: a validációs szabályok a backend (Models/*.cs, Controllers/*.cs) másolatai.
+ * Ha a backend szabályai változnak, ezt a fájlt is frissíteni kell. A valódi backenddel
+ * futó E2E teszt (npm run test:e2e) az esetleges eltérést kiszűri.
+ *
  * Indítás:  node mock-server.js   (alapértelmezett port: 5198, PORT környezeti változóval módosítható)
  */
 "use strict";
@@ -38,7 +42,7 @@ function send(res, status, data, headers = {}) {
 }
 
 function validation(res, errors) {
-    send(res, 400, { title: "One or more validation errors occurred.", status: 400, errors });
+    send(res, 400, { title: "Érvénytelen adatok.", status: 400, errors });
 }
 
 function readBody(req) {
@@ -54,6 +58,8 @@ async function readJson(req) {
     if (!buf.length) return null;
     try { return JSON.parse(buf.toString("utf8")); } catch { return undefined; }
 }
+
+const INVALID_JSON = { request: ["Érvénytelen formátumú adat."] };
 
 function currentUser(req) {
     const cookie = req.headers.cookie || "";
@@ -71,8 +77,12 @@ function validateTask(input) {
     const errors = {};
     if (!input || typeof input.title !== "string" || !input.title.trim()) errors.Title = ["A feladat címe kötelező."];
     else if (input.title.length > 200) errors.Title = ["A cím legfeljebb 200 karakter lehet."];
-    if (input && input.status !== undefined && !["planned", "in-progress", "completed"].includes(input.status)) errors.Status = ["Érvénytelen állapot (planned, in-progress vagy completed)."];
-    if (input && input.priority !== undefined && !["Low", "Normal", "High"].includes(input.priority)) errors.Priority = ["Érvénytelen prioritás (Low, Normal vagy High)."];
+    if (input && input.status != null && !["planned", "in-progress", "completed"].includes(input.status)) errors.Status = ["Érvénytelen állapot (planned, in-progress vagy completed)."];
+    if (input && input.priority != null && !["Low", "Normal", "High"].includes(input.priority)) errors.Priority = ["Érvénytelen prioritás (Low, Normal vagy High)."];
+    if (input && input.dueDate) {
+        const year = Number(String(input.dueDate).slice(0, 4));
+        if (!(year >= 2000 && year <= 2100)) errors.DueDate = ["A határidő 2000 és 2100 közötti dátum lehet."];
+    }
     return errors;
 }
 
@@ -113,15 +123,18 @@ async function handleApi(req, res, url) {
 
     // ---------- Auth ----------
     if (p === "/api/auth/register" && method === "POST") {
-        const body = await readJson(req) || {};
+        const parsed = await readJson(req);
+        if (parsed === undefined) return validation(res, INVALID_JSON);
+        const body = parsed || {};
         const errors = {};
         const username = String(body.username || "").trim();
         const email = String(body.email || "").trim().toLowerCase();
         if (username.length < 3 || username.length > 30) errors.Username = ["A felhasználónév 3–30 karakter hosszú lehet."];
+        else if (!/^[A-Za-z0-9_.\-]+$/.test(username)) errors.Username = ["A felhasználónév csak betűt, számot, pontot, kötőjelet és aláhúzást tartalmazhat."];
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.Email = ["Érvénytelen e-mail-cím."];
         if (String(body.password || "").length < 6) errors.Password = ["A jelszónak legalább 6 karakter hosszúnak kell lennie."];
         if (Object.keys(errors).length) return validation(res, errors);
-        if (db.users.some(u => u.username === username)) return send(res, 409, { message: "Ez a felhasználónév már foglalt." });
+        if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) return send(res, 409, { message: "Ez a felhasználónév már foglalt." });
         if (db.users.some(u => u.email === email)) return send(res, 409, { message: "Ezzel az e-mail-címmel már regisztráltak." });
         db.users.push({ id: db.nextId++, username, email, passwordHash: hash(body.password) });
         return send(res, 200, { message: "Sikeres regisztráció! Most már bejelentkezhetsz." });
@@ -130,7 +143,7 @@ async function handleApi(req, res, url) {
     if (p === "/api/auth/login" && method === "POST") {
         const body = await readJson(req) || {};
         const login = String(body.username || "").trim();
-        const user = db.users.find(u => u.username === login || u.email === login.toLowerCase());
+        const user = db.users.find(u => u.username.toLowerCase() === login.toLowerCase() || u.email === login.toLowerCase());
         if (!user || user.passwordHash !== hash(String(body.password || ""))) {
             return send(res, 401, { message: "Hibás felhasználónév vagy jelszó." });
         }
@@ -158,6 +171,7 @@ async function handleApi(req, res, url) {
     }
     if (p === "/api/tasks" && method === "POST") {
         const body = await readJson(req);
+        if (body === undefined) return validation(res, INVALID_JSON);
         const errors = validateTask(body);
         if (Object.keys(errors).length) return validation(res, errors);
         const task = toTask(body, { id: db.nextId++, userId: user.id });
@@ -170,6 +184,7 @@ async function handleApi(req, res, url) {
         if (method === "GET") return send(res, 200, task);
         if (method === "PUT") {
             const body = await readJson(req);
+            if (body === undefined) return validation(res, INVALID_JSON);
             const errors = validateTask(body);
             if (Object.keys(errors).length) return validation(res, errors);
             Object.assign(task, toTask(body, task));
@@ -247,6 +262,10 @@ async function handleApi(req, res, url) {
         return send(res, 200, sampleQuiz(name, count));
     }
     if (p === "/api/ai/generate-study-plan" && method === "POST") {
+        const body = await readJson(req) || {};
+        if (body.focusNote && String(body.focusNote).length > 500) return validation(res, { FocusNote: ["A fókusz legfeljebb 500 karakter lehet."] });
+        const maxDays = body.maxDays === undefined ? 7 : Number(body.maxDays);
+        if (!(maxDays >= 1 && maxDays <= 30)) return send(res, 400, { message: "A napok száma 1 és 30 között lehet." });
         const open = db.tasks.filter(t => t.userId === user.id && t.status !== "completed");
         if (open.length === 0) return send(res, 400, { message: "Nincs olyan feladatod, amiből tanulási tervet lehetne készíteni. Előbb vegyél fel legalább egy feladatot!" });
         const days = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek"];
@@ -261,7 +280,7 @@ async function handleApi(req, res, url) {
         });
     }
 
-    return send(res, 404, { message: "Nem található végpont." });
+    return send(res, 404, { message: "A kért végpont nem található." });
 }
 
 function sampleQuiz(topic, count) {
@@ -281,7 +300,13 @@ function serveStatic(req, res, url) {
     const file = path.normalize(path.join(WWWROOT, rel));
     if (!file.startsWith(WWWROOT)) { res.writeHead(403); return res.end(); }
     fs.readFile(file, (err, data) => {
-        if (err) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found"); }
+        if (err) {
+            // A valódi backendhez hasonlóan ismeretlen oldalra a 404.html jön, 404-es státusszal.
+            return fs.readFile(path.join(WWWROOT, "404.html"), (err404, page) => {
+                res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+                res.end(err404 ? "Not found" : page);
+            });
+        }
         res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
         res.end(data);
     });

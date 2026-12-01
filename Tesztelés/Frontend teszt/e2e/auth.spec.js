@@ -42,6 +42,20 @@ test.describe("Nyitóoldal és hitelesítés", () => {
         await expect(page).toHaveURL(/fooldal\.html/);
     });
 
+    test("a jelszó megjeleníthető és újra elrejthető", async ({ page }) => {
+        await page.goto("/bejelentkezes.html");
+        const password = page.getByLabel("Jelszó", { exact: true });
+        await password.fill("Titok123");
+        await expect(password).toHaveAttribute("type", "password");
+
+        await page.getByRole("button", { name: "Jelszó megjelenítése" }).click();
+        await expect(password).toHaveAttribute("type", "text");
+        await expect(page.getByRole("button", { name: "Jelszó elrejtése" })).toHaveAttribute("aria-pressed", "true");
+
+        await page.getByRole("button", { name: "Jelszó elrejtése" }).click();
+        await expect(password).toHaveAttribute("type", "password");
+    });
+
     test("kliensoldali validáció: eltérő jelszavak", async ({ page }) => {
         await page.goto("/regisztracio.html");
         await page.getByLabel("Felhasználónév").fill("valaki");

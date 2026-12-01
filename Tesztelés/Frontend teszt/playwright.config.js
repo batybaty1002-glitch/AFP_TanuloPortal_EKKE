@@ -9,10 +9,19 @@
  * Az AI-végpontokat a tesztek mindkét módban a böngészőben elfogják (page.route), így nem kell Groq API-kulcs.
  */
 const { defineConfig, devices } = require("@playwright/test");
+const os = require("os");
+const path = require("path");
+const fs = require("fs");
 
 const mode = process.env.TP_MODE || "dotnet";
 const port = mode === "mock" ? 5198 : 5199;
 const baseURL = `http://localhost:${port}`;
+
+// A valódi backend minden futáskor új, ideiglenes adatbázist kap a rendszer temp mappájában,
+// így a projektmappában nem keletkezik e2e-test.db, és az adatok nem halmozódnak.
+const e2eDbDir = path.join(os.tmpdir(), "tanuloportal-e2e");
+fs.mkdirSync(e2eDbDir, { recursive: true });
+const e2eDb = path.join(e2eDbDir, `e2e-${new Date().toISOString().slice(0, 10)}-${process.pid}.db`);
 
 const webServer = mode === "mock"
     ? {
@@ -27,7 +36,7 @@ const webServer = mode === "mock"
         url: `${baseURL}/index.html`,
         env: {
             ASPNETCORE_ENVIRONMENT: "Development",
-            ConnectionStrings__DefaultConnection: "Data Source=e2e-test.db"
+            ConnectionStrings__DefaultConnection: `Data Source=${e2eDb}`
         },
         reuseExistingServer: !process.env.CI,
         timeout: 240_000

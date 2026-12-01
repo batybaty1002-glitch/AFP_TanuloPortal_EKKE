@@ -39,6 +39,14 @@ test.describe("Navigáció, irányítópult, téma", () => {
         await expect(page.locator("#upcoming-list")).not.toContainText("Kész feladat");
     });
 
+    test("ismeretlen címre a 404-es oldal jelenik meg", async ({ page }) => {
+        const response = await page.goto("/nincs-ilyen-oldal.html");
+        expect(response.status()).toBe(404);
+        await expect(page.getByRole("heading", { name: "Az oldal nem található" })).toBeVisible();
+        await page.getByRole("link", { name: "Főoldal" }).click();
+        await expect(page).toHaveURL(/fooldal\.html/);
+    });
+
     test("sötét téma be- és kikapcsolható, és megmarad újratöltés után", async ({ page }) => {
         await page.goto("/fooldal.html");
         await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
