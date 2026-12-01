@@ -27,9 +27,11 @@ namespace TanuloPortal.Controllers
         public async Task<IActionResult> Register([FromBody] UserRegister request)
         {
             var username = request.Username.Trim();
+            var usernameLower = username.ToLowerInvariant();
             var email = request.Email.Trim().ToLowerInvariant();
 
-            if (await _context.Users.AnyAsync(u => u.Username == username))
+            // A felhasználónév kis- és nagybetűtől függetlenül egyedi ("Anna" = "anna").
+            if (await _context.Users.AnyAsync(u => u.Username.ToLower() == usernameLower))
             {
                 return Conflict(new { message = "Ez a felhasználónév már foglalt." });
             }
@@ -68,7 +70,7 @@ namespace TanuloPortal.Controllers
             var loginLower = login.ToLowerInvariant();
 
             // Felhasználónévvel vagy e-mail-címmel is be lehet jelentkezni.
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == login || u.Email == loginLower);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == loginLower || u.Email == loginLower);
             if (user == null)
             {
                 return Unauthorized(new { message = "Hibás felhasználónév vagy jelszó." });
