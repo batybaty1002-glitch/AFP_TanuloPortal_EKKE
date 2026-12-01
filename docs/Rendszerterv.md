@@ -82,7 +82,7 @@ A dokumentum célja a TanulóPortál webalkalmazás működésének, felépíté
 | Biztonság | Hash-elt jelszavak (`PasswordHasher`), `HttpOnly` + `SameSite=Strict` munkamenet-cookie, `[Authorize]` minden adatvégponton, felhasználónkénti adatelkülönítés, XSS-védelem a felületen, a belső hibarészletek nem jutnak ki a kliensre, API-kulcs a user-secrets tárolóban. |
 | Teljesítmény | Az AI-t nem érintő API-hívások válaszideje localhoston 200 ms alatt marad. Az AI-hívások ideje a külső szolgáltatástól függ (időkorlát: 90 mp), ezért a felület töltésjelzőt mutat. |
 | Karbantarthatóság | A vezérlők, modellek, adatréteg, szolgáltatások és a frontend modulok külön mappában, külön felelősséggel élnek. A közös kliensoldali logika egy helyen van (`utils.js`, `common.js`, `layout.js`). |
-| Tesztelhetőség | 84 backend teszteset (xUnit), 17 frontend egységteszt és 38 böngészős E2E teszt. Az AI-szolgáltatás interfész mögött van, a tesztek hamis implementációval futnak. |
+| Tesztelhetőség | 101 backend teszteset (xUnit), 17 frontend egységteszt és 40 böngészős E2E teszt. Az AI-szolgáltatás interfész mögött van, a tesztek hamis implementációval futnak. |
 | Bővíthetőség | Új funkció (pl. kvízeredmények mentése vagy szerepkörök) új modell, migráció és vezérlő hozzáadásával megvalósítható a meglévő szerkezet átírása nélkül. |
 
 # 3. Rendszerarchitektúra és technológiai stack
