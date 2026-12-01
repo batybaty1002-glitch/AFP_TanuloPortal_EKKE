@@ -2,7 +2,7 @@ namespace TanuloPortal.Models;
 
 public class QuizRequest
 {
-    public string Topic { get; set; } = string.Empty;
+    public string? Topic { get; set; } = string.Empty;
     public int QuestionCount { get; set; } = 5;
 }
 

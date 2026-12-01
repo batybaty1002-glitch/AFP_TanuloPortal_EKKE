@@ -1,7 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace TanuloPortal.Models;
 
 public class StudyPlanRequest
 {
+    [StringLength(500, ErrorMessage = "A fókusz legfeljebb 500 karakter lehet.")]
     public string? FocusNote { get; set; }
     public bool IncludeCompletedTasks { get; set; } = false;
     public int MaxDays { get; set; } = 7;

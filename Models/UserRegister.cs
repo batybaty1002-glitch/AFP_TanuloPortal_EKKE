@@ -11,6 +11,7 @@ namespace TanuloPortal.Models
 
         [Required(ErrorMessage = "Az e-mail-cím megadása kötelező.")]
         [EmailAddress(ErrorMessage = "Érvénytelen e-mail-cím.")]
+        [RegularExpression(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", ErrorMessage = "Érvénytelen e-mail-cím.")]
         [StringLength(100, ErrorMessage = "Az e-mail-cím legfeljebb 100 karakter lehet.")]
         public string Email { get; set; } = string.Empty;
 

@@ -30,7 +30,7 @@ public class AiController : ControllerBase
             return BadRequest(new { message = "A téma megadása kötelező!" });
         }
 
-        if (request.Topic.Length > 200)
+        if (request.Topic.Trim().Length > 200)
         {
             return BadRequest(new { message = "A téma legfeljebb 200 karakter lehet." });
         }
