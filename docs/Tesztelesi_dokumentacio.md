@@ -6,6 +6,8 @@
 | **Dokumentumverzió** | 2.1 |
 | **Utolsó frissítés** | 2026. 12. 01. |
 | **Tesztmappa** | `Tesztelés/Backend teszt`, `Tesztelés/Frontend teszt` |
+| **Automatizált tesztek felelőse** | Kocsis Dominik |
+| **Manuális tesztek felelőse** | Vas Olivér |
 | **Kapcsolódó dokumentumok** | [Funkcionális specifikáció](Funkcionalis_specifikacio.md) (F-azonosítók), [Bugriport](Bugriport.md) (BUG-azonosítók), [Rendszerterv](Rendszerterv.md) |
 
 **Dokumentumtörténet**
@@ -13,7 +15,7 @@
 | Verzió | Dátum | Változás |
 |---|---|---|
 | 2.0 | 2026. 11. 27. | Első változat: tesztstratégia, futtatás, tesztesetek, eredmények. |
-| 2.1 | 2026. 12. 01. | Eredmények: backend 84 / 84, E2E a valódi backenddel 38 / 38 sikeres. Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
+| 2.1 | 2026. 12. 01. | Felelősök: automatizált tesztek – Kocsis Dominik, manuális tesztek – Vas Olivér. Eredmények: backend 84 / 84, E2E a valódi backenddel 38 / 38 sikeres. Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
 
 ## 1. Tesztstratégia
 
@@ -39,7 +41,7 @@ A tesztelés három szinten (egység-, integrációs és végponttól végpontig
 | Backend az E2E tesztekhez | Node.js mock szerver (`mock-server.js`) | valódi ASP.NET Core backend (`npm run test:e2e`, `http://localhost:5199`) |
 | Adatbázis | ideiglenes SQLite fájl tesztenként (backend), memória (mock) | ideiglenes SQLite (backend), `e2e-test.db` (E2E) |
 | AI-szolgáltatás | kiváltva (`FakeAiService`, `page.route`) | kiváltva; a valódi Groq-hívás csak a manuális ellenőrzőlistában |
-| Tesztelő | Claude (AI-asszisztens) | … (a futtató csapattag neve) |
+| Tesztelő | Claude (AI-asszisztens) | Kocsis Dominik (automatizált tesztek) |
 
 ## 2. Tesztek futtatása
 
@@ -337,7 +339,7 @@ Ezeket a részeket jelenleg egyik automatizált teszt sem ellenőrzi. Érdemes v
 
 ## 8. Manuális tesztelési ellenőrzőlista (élesítés előtt)
 
-Kitöltendő jegyzőkönyv. Végrehajtás dátuma: …………… Tesztelő: …………… Böngésző: ……………
+Kitöltendő jegyzőkönyv. **Felelős:** Vas Olivér · Végrehajtás dátuma: …………… · Böngésző: ……………
 
 | # | Kapcsolódó funkció | Lépés | Elvárt eredmény | Tényleges eredmény | OK? |
 |---|---|---|---|---|---|
