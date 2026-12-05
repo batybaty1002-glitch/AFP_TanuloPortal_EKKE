@@ -7,6 +7,7 @@
     <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
     <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/studyplan-enhancements.css">
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
 <body data-requires-login="true" data-page="tanulasi-terv">
@@ -41,7 +42,13 @@
                 </section>
 
                 <section class="card" id="plan-result-card" hidden>
-                    <h3>A te tanulási terved</h3>
+                    <div class="card-header plan-result-header">
+                        <h3>A te tanulási terved</h3>
+                        <div class="plan-view-switch" id="plan-view-switch" role="group" aria-label="Tanulási terv nézete">
+                            <button type="button" class="btn btn-sm active" id="plan-view-list" aria-pressed="true">Lista</button>
+                            <button type="button" class="btn btn-sm" id="plan-view-week" aria-pressed="false">Heti naptár</button>
+                        </div>
+                    </div>
                     <div id="plan-result"></div>
                 </section>
             </div>
