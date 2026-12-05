@@ -69,6 +69,42 @@
         }).join("");
     }
 
+    function renderPrioritySummary(tasks) {
+        const container = document.getElementById("priority-summary");
+        const openTasks = tasks.filter(task => task.status !== "completed");
+        const groups = [
+            { key: "High", label: "Magas prioritás", className: "priority-high" },
+            { key: "Normal", label: "Normál prioritás", className: "priority-normal" },
+            { key: "Low", label: "Alacsony prioritás", className: "priority-low" }
+        ];
+        if (openTasks.length === 0) {
+            container.innerHTML = '<div class="empty-state">Nincs nyitott feladatod.</div>';
+            return;
+        }
+        container.innerHTML = groups.map(group => {
+            const count = openTasks.filter(task => task.priority === group.key).length;
+            const percent = Math.round((count / openTasks.length) * 100);
+            return `<div class="dashboard-priority-row">
+                <div class="dashboard-priority-label"><span>${esc(group.label)}</span><strong>${count}</strong></div>
+                <div class="dashboard-priority-track" role="progressbar" aria-label="${esc(group.label)}" aria-valuemin="0" aria-valuemax="${openTasks.length}" aria-valuenow="${count}"><span class="${group.className}" style="width:${percent}%"></span></div>
+            </div>`;
+        }).join("");
+    }
+
+    function renderWeekSummary(timetable) {
+        const lessonCount = timetable.length;
+        const totalMinutes = timetable.reduce((sum, item) => {
+            return sum + Math.max(0, TP.timeToMinutes(item.endTime) - TP.timeToMinutes(item.startTime));
+        }, 0);
+        const activeDays = new Set(timetable.map(item => Number(item.dayOfWeek))).size;
+        document.getElementById("week-lesson-count").textContent = lessonCount;
+        document.getElementById("week-minute-count").textContent = TP.formatMinutes(totalMinutes);
+        document.getElementById("week-day-count").textContent = activeDays;
+        document.getElementById("week-summary-note").textContent = lessonCount === 0
+            ? "Még nincs órád felvéve az órarendbe."
+            : "Az összesítés a heti órarendi bejegyzéseid alapján készült.";
+    }
+
     TP.whenReady(async function (user) {
         document.getElementById("greeting").textContent = `${TP.greeting()}, ${user.username}! 👋`;
 
@@ -77,9 +113,13 @@
                 TP.apiRequest("/api/tasks"),
                 TP.apiRequest("/api/timetable")
             ]);
-            renderStats(tasks || []);
-            renderToday(timetable || []);
-            renderUpcoming(tasks || []);
+            const safeTasks = tasks || [];
+            const safeTimetable = timetable || [];
+            renderStats(safeTasks);
+            renderToday(safeTimetable);
+            renderUpcoming(safeTasks);
+            renderPrioritySummary(safeTasks);
+            renderWeekSummary(safeTimetable);
         } catch (error) {
             TP.toast(error.message, "error");
         }
