@@ -17,6 +17,52 @@ namespace TanuloPortal.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
+            modelBuilder.Entity("TanuloPortal.Models.StudyDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(260)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NoteContent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("StoredFileName")
+                        .HasMaxLength(260)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectName")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("StudyDocuments");
+                });
+
             modelBuilder.Entity("TanuloPortal.Models.TaskItem", b =>
                 {
                     b.Property<int>("Id")
@@ -90,8 +136,8 @@ namespace TanuloPortal.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TimetableItems");
-                });
+                b.ToTable("TimetableItems");
+            });
 
             modelBuilder.Entity("TanuloPortal.Models.User", b =>
                 {
@@ -120,6 +166,15 @@ namespace TanuloPortal.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("TanuloPortal.Models.StudyDocument", b =>
+                {
+                    b.HasOne("TanuloPortal.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("User");
                 });
 #pragma warning restore 612, 618
         }
