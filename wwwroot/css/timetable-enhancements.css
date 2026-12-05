@@ -1,0 +1,11 @@
+/* Órarend: napi nézet és következő óra összefoglaló */
+.timetable-header-tools { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.timetable-view-switch { display: flex; gap: .35rem; }
+.timetable-view-switch .btn.active { background: var(--primary-50); border-color: var(--primary); color: var(--primary); }
+.next-lesson-card { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.next-lesson-icon { width: 48px; height: 48px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 14px; background: var(--primary-50); color: var(--primary); font-size: 1.9rem; }
+.next-lesson-card > div:last-child { display: flex; flex-direction: column; gap: .2rem; }
+.next-lesson-card strong { font-size: 1.08rem; }
+.week-grid.is-day-view { grid-template-columns: minmax(0, 1fr); }
+.week-grid.is-day-view .day-col { min-height: 170px; }
+@media (max-width: 600px) { .timetable-header-tools { align-items: flex-start; flex-direction: column; } .next-lesson-card { align-items: flex-start; } }
