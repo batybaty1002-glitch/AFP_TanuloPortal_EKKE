@@ -16,6 +16,8 @@
     const searchInput = document.getElementById("filter-search");
     const statusFilter = document.getElementById("filter-status");
     const priorityFilter = document.getElementById("filter-priority");
+    const dueFilter = document.getElementById("filter-due");
+    const sortFilter = document.getElementById("filter-sort");
 
     let tasks = [];
     let editingId = null;
@@ -94,10 +96,33 @@
     }
 
     function render() {
-        const filtered = TP.filterTasks(tasks, {
+        let filtered = TP.filterTasks(tasks, {
             search: searchInput.value,
             status: statusFilter.value,
             priority: priorityFilter.value
+        });
+
+        const today = new Date();
+        const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        filtered = filtered.filter(task => {
+            const due = TP.toDateInputValue(task.dueDate);
+            const days = due ? TP.daysUntil(due, today) : null;
+            switch (dueFilter.value) {
+                case "overdue": return TP.isOverdue(task, today);
+                case "today": return due === todayKey && task.status !== "completed";
+                case "week": return days !== null && days >= 0 && days <= 7 && task.status !== "completed";
+                case "none": return !due;
+                default: return true;
+            }
+        });
+
+        const priorityRank = { High: 0, Normal: 1, Low: 2 };
+        filtered = [...filtered].sort((a, b) => {
+            if (sortFilter.value === "priority") return (priorityRank[a.priority] ?? 1) - (priorityRank[b.priority] ?? 1);
+            if (sortFilter.value === "title") return String(a.title || "").localeCompare(String(b.title || ""), "hu");
+            const aDue = TP.toDateInputValue(a.dueDate) || "9999-12-31";
+            const bDue = TP.toDateInputValue(b.dueDate) || "9999-12-31";
+            return aDue.localeCompare(bDue);
         });
 
         const stats = TP.taskStats(tasks);
@@ -202,7 +227,7 @@
         }
     });
 
-    [searchInput, statusFilter, priorityFilter].forEach(el => el.addEventListener("input", render));
+    [searchInput, statusFilter, priorityFilter, dueFilter, sortFilter].forEach(el => el.addEventListener("input", render));
 
     TP.whenReady(function () {
         resetForm();
