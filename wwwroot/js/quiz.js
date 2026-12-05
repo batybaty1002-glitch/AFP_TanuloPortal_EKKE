@@ -22,6 +22,8 @@
     let questions = [];
     let checked = false;
     let lastSource = "";
+    let activeQuestionIndex = 0;
+    let markedQuestions = new Set();
 
     function switchTab(name) {
         tabs.forEach(tab => {
@@ -73,13 +75,45 @@
         results.innerHTML = `<div class="empty-state"><span class="spinner dark"></span><p style="margin-top:.8rem">${esc(text)}</p></div>`;
     }
 
+    function updateQuestionNavigation() {
+        const form = document.getElementById("quiz-answer-form");
+        if (!form) return;
+        form.querySelectorAll(".quiz-question").forEach((fieldset, index) => {
+            fieldset.hidden = index !== activeQuestionIndex && !checked;
+        });
+        const countLabel = document.getElementById("quiz-question-count");
+        const progress = document.getElementById("quiz-progress-fill");
+        const previous = document.getElementById("quiz-previous");
+        const next = document.getElementById("quiz-next");
+        const mark = document.getElementById("quiz-mark-question");
+        if (countLabel) countLabel.textContent = `${activeQuestionIndex + 1} / ${questions.length} kérdés`;
+        if (progress) progress.style.width = `${questions.length ? ((activeQuestionIndex + 1) / questions.length) * 100 : 0}%`;
+        const progressTrack = form.querySelector(".quiz-progress-track");
+        if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(activeQuestionIndex + 1));
+        if (previous) previous.disabled = activeQuestionIndex === 0;
+        if (next) next.disabled = activeQuestionIndex >= questions.length - 1;
+        if (mark) {
+            const marked = markedQuestions.has(activeQuestionIndex);
+            mark.textContent = marked ? "Megjelölés eltávolítása" : "Megjelölés későbbre";
+            mark.setAttribute("aria-pressed", String(marked));
+        }
+        const marks = document.getElementById("quiz-question-markers");
+        if (marks) {
+            marks.innerHTML = questions.map((question, index) => `
+                <button type="button" class="quiz-marker ${index === activeQuestionIndex ? "active" : ""} ${markedQuestions.has(index) ? "marked" : ""}"
+                    data-question-index="${index}" aria-label="Ugrás a(z) ${index + 1}. kérdésre" aria-current="${index === activeQuestionIndex ? "step" : "false"}">${index + 1}</button>`).join("");
+        }
+    }
+
     function renderQuiz() {
         checked = false;
+        activeQuestionIndex = 0;
+        markedQuestions = new Set();
         resultsCard.hidden = false;
         resultsTitle.textContent = `Kvíz: ${lastSource}`;
 
         const questionsHtml = questions.map((q, qi) => `
-            <fieldset class="quiz-question" data-index="${qi}" style="border:1px solid var(--border)">
+            <fieldset class="quiz-question" data-index="${qi}" style="border:1px solid var(--border)" ${qi === 0 ? "" : "hidden"}>
                 <legend class="sr-only">${qi + 1}. kérdés</legend>
                 <h4><span class="q-num">${qi + 1}</span><span>${esc(q.question)}</span></h4>
                 <div class="quiz-options">
@@ -94,7 +128,19 @@
 
         results.innerHTML = `
             <form id="quiz-answer-form">
+                <div class="quiz-progress-area">
+                    <div class="quiz-progress-top"><strong id="quiz-question-count">1 / ${questions.length} kérdés</strong><span class="muted small">${questions.length} kérdés összesen</span></div>
+                    <div class="quiz-progress-track" role="progressbar" aria-label="Kvíz haladása" aria-valuemin="0" aria-valuemax="${questions.length}" aria-valuenow="1"><span id="quiz-progress-fill" style="width:${questions.length ? 100 / questions.length : 0}%"></span></div>
+                    <div class="quiz-question-markers" id="quiz-question-markers" aria-label="Kérdések közötti navigáció"></div>
+                </div>
                 ${questionsHtml}
+                <div class="quiz-question-tools" id="quiz-question-tools">
+                    <button type="button" class="btn btn-sm" id="quiz-mark-question" aria-pressed="false">Megjelölés későbbre</button>
+                    <div class="quiz-step-buttons">
+                        <button type="button" class="btn btn-sm" id="quiz-previous" disabled>Előző</button>
+                        <button type="button" class="btn btn-sm btn-primary" id="quiz-next">Következő</button>
+                    </div>
+                </div>
                 <p id="quiz-answer-message" hidden></p>
                 <div class="form-actions" style="margin-top:1.2rem">
                     <button type="submit" class="btn btn-primary" id="check-answers">${TP.icon("check")}<span>Kiértékelés</span></button>
@@ -103,11 +149,25 @@
             </form>`;
 
         document.getElementById("quiz-answer-form").addEventListener("submit", evaluate);
+        document.getElementById("quiz-previous").addEventListener("click", () => { activeQuestionIndex = Math.max(0, activeQuestionIndex - 1); updateQuestionNavigation(); });
+        document.getElementById("quiz-next").addEventListener("click", () => { activeQuestionIndex = Math.min(questions.length - 1, activeQuestionIndex + 1); updateQuestionNavigation(); });
+        document.getElementById("quiz-mark-question").addEventListener("click", () => {
+            if (markedQuestions.has(activeQuestionIndex)) markedQuestions.delete(activeQuestionIndex);
+            else markedQuestions.add(activeQuestionIndex);
+            updateQuestionNavigation();
+        });
+        document.getElementById("quiz-question-markers").addEventListener("click", event => {
+            const button = event.target.closest("[data-question-index]");
+            if (!button) return;
+            activeQuestionIndex = Number(button.dataset.questionIndex);
+            updateQuestionNavigation();
+        });
         document.getElementById("new-quiz").addEventListener("click", () => {
             resultsCard.hidden = true;
             questions = [];
             window.scrollTo({ top: 0, behavior: "smooth" });
         });
+        updateQuestionNavigation();
         resultsCard.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
@@ -131,6 +191,11 @@
 
         checked = true;
         TP.hideMessage(message);
+        form.querySelectorAll(".quiz-question").forEach(fieldset => { fieldset.hidden = false; });
+        const questionTools = document.getElementById("quiz-question-tools");
+        if (questionTools) questionTools.hidden = true;
+        const progressArea = form.querySelector(".quiz-progress-area");
+        if (progressArea) progressArea.hidden = true;
 
         questions.forEach((q, qi) => {
             const fieldset = form.querySelector(`.quiz-question[data-index="${qi}"]`);
