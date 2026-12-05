@@ -1,0 +1,13 @@
+/* AI tanulási terv – heti naptárnézet */
+.plan-result-header { align-items: center; }
+.plan-view-switch { display: flex; gap: .4rem; }
+.plan-view-switch .btn.active { background: var(--primary-50); color: var(--primary); border-color: var(--primary); }
+.plan-week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .85rem; align-items: start; }
+.plan-week-day { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); padding: .8rem; }
+.plan-week-day > header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .65rem; }
+.plan-week-item { display: flex; flex-direction: column; gap: .32rem; padding: .75rem; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: var(--radius-sm); background: var(--surface); }
+.plan-week-item + .plan-week-item { margin-top: .55rem; }
+.plan-week-time { color: var(--primary); font-size: .78rem; font-weight: 700; }
+.plan-week-item p { margin: .15rem 0 0; }
+.plan-tips { margin-top: 1.2rem; }
+@media (max-width: 520px) { .plan-result-header { align-items: flex-start; flex-direction: column; } .plan-week-grid { grid-template-columns: 1fr; } }
