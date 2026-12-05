@@ -17,9 +17,14 @@
     const swatches = document.getElementById("color-swatches");
     const colorInput = form.elements.color;
     const summary = document.getElementById("week-summary");
+    const weekViewButton = document.getElementById("timetable-week-view");
+    const dayViewButton = document.getElementById("timetable-day-view");
+    const nextLessonTitle = document.getElementById("next-lesson-title");
+    const nextLessonMeta = document.getElementById("next-lesson-meta");
 
     let items = [];
     let editingId = null;
+    let currentView = "week";
 
     function renderSwatches() {
         swatches.innerHTML = TP.LESSON_COLORS.map(color =>
@@ -79,23 +84,49 @@
         form.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
+    function getUpcomingLesson() {
+        const now = new Date();
+        const todayIndex = TP.dayOfWeekIndex(now);
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        const upcoming = items.map(item => {
+            const day = Number(item.dayOfWeek);
+            const time = TP.timeToMinutes(item.startTime);
+            let dayOffset = (day - todayIndex + 7) % 7;
+            if (dayOffset === 0 && time <= nowMinutes) dayOffset = 7;
+            return { item, dayOffset, time };
+        }).sort((a, b) => a.dayOffset - b.dayOffset || a.time - b.time);
+        return upcoming[0] || null;
+    }
+
+    function renderNextLesson() {
+        const upcoming = getUpcomingLesson();
+        if (!upcoming) {
+            nextLessonTitle.textContent = "Még nincs felvett órád";
+            nextLessonMeta.textContent = "Adj hozzá órát az űrlapon.";
+            return;
+        }
+        const { item, dayOffset } = upcoming;
+        const dayLabel = dayOffset === 0 ? "Ma" : dayOffset === 1 ? "Holnap" : dayOffset === 7 ? "Jövő héten" : TP.DAY_NAMES[item.dayOfWeek];
+        nextLessonTitle.textContent = item.subjectName;
+        nextLessonMeta.textContent = `${dayLabel} · ${item.startTime}–${item.endTime}${item.room ? ` · ${item.room}` : ""}${item.teacher ? ` · ${item.teacher}` : ""}`;
+    }
+
     function render() {
         const hasWeekendLessons = items.some(i => i.dayOfWeek >= 6);
-        if (hasWeekendLessons && !weekendToggle.dataset.touched) {
-            weekendToggle.checked = true;
-        }
-        const days = weekendToggle.checked ? 7 : 5;
+        if (hasWeekendLessons && !weekendToggle.dataset.touched) weekendToggle.checked = true;
         const today = TP.dayOfWeekIndex();
-        grid.style.setProperty("--days", days);
+        const days = currentView === "day" ? [today] : Array.from({ length: weekendToggle.checked ? 7 : 5 }, (_, i) => i + 1);
+        grid.style.setProperty("--days", days.length);
+        grid.classList.toggle("is-day-view", currentView === "day");
 
         let html = "";
-        for (let day = 1; day <= days; day++) {
+        for (const day of days) {
             const lessons = items
                 .filter(i => Number(i.dayOfWeek) === day)
                 .sort((a, b) => TP.timeToMinutes(a.startTime) - TP.timeToMinutes(b.startTime));
 
             const lessonsHtml = lessons.length === 0
-                ? `<div class="day-empty">Nincs óra</div>`
+                ? `<div class="day-empty">${currentView === "day" ? "Ma nincs órád" : "Nincs óra"}</div>`
                 : lessons.map(l => `
                     <div class="lesson" data-id="${l.id}" style="--lesson-color:${esc(l.color || "#6366F1")}" tabindex="0" role="button" aria-label="${esc(l.subjectName)} szerkesztése">
                         <div class="lesson-time">${esc(l.startTime)}–${esc(l.endTime)}</div>
@@ -110,11 +141,17 @@
                 </div>`;
         }
         grid.innerHTML = html;
+        weekViewButton.classList.toggle("active", currentView === "week");
+        weekViewButton.setAttribute("aria-pressed", String(currentView === "week"));
+        dayViewButton.classList.toggle("active", currentView === "day");
+        dayViewButton.setAttribute("aria-pressed", String(currentView === "day"));
 
         const totalMinutes = items.reduce((sum, i) => sum + Math.max(0, TP.timeToMinutes(i.endTime) - TP.timeToMinutes(i.startTime)), 0);
         summary.textContent = items.length === 0
             ? "Még nincs órád felvéve."
-            : `${items.length} óra hetente · összesen ${TP.formatMinutes(totalMinutes)}`;
+            : `${items.length} óra hetente · összesen ${TP.formatMinutes(totalMinutes)}${currentView === "day" ? ` · ${TP.DAY_NAMES[today]} napi nézet` : ""}`;
+        weekendToggle.disabled = currentView === "day";
+        renderNextLesson();
     }
 
     async function load() {
@@ -202,6 +239,8 @@
         weekendToggle.dataset.touched = "1";
         render();
     });
+    weekViewButton.addEventListener("click", () => { currentView = "week"; render(); });
+    dayViewButton.addEventListener("click", () => { currentView = "day"; render(); });
 
     TP.whenReady(async function () {
         renderSwatches();
