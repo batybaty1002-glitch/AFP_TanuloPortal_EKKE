@@ -7,6 +7,7 @@
     <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
     <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/tasks-enhancements.css">
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
 <body data-requires-login="true" data-page="feladatok">
@@ -82,6 +83,20 @@
                             <option value="High">Magas</option>
                             <option value="Normal">Normál</option>
                             <option value="Low">Alacsony</option>
+                        </select>
+                        <label class="sr-only" for="filter-due">Határidő szűrő</label>
+                        <select id="filter-due">
+                            <option value="all">Minden határidő</option>
+                            <option value="overdue">Csak lejárt</option>
+                            <option value="today">Mai határidő</option>
+                            <option value="week">Következő 7 nap</option>
+                            <option value="none">Határidő nélkül</option>
+                        </select>
+                        <label class="sr-only" for="filter-sort">Rendezés</label>
+                        <select id="filter-sort">
+                            <option value="due">Rendezés: határidő</option>
+                            <option value="priority">Rendezés: prioritás</option>
+                            <option value="title">Rendezés: cím</option>
                         </select>
                     </div>
                     <ul class="task-list" id="task-list">
