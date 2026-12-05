@@ -7,6 +7,7 @@
     <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
     <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/timetable-enhancements.css">
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
 <body data-requires-login="true" data-page="orarend">
@@ -17,8 +18,19 @@
                     <h2>Órarend</h2>
                     <p id="week-summary">Heti óráid egy helyen. Kattints egy órára a szerkesztéshez.</p>
                 </div>
-                <label class="checkbox"><input type="checkbox" id="show-weekend"> Hétvége megjelenítése</label>
+                <div class="timetable-header-tools">
+                    <div class="timetable-view-switch" role="group" aria-label="Órarend nézete">
+                        <button type="button" class="btn btn-sm active" id="timetable-week-view" aria-pressed="true">Heti nézet</button>
+                        <button type="button" class="btn btn-sm" id="timetable-day-view" aria-pressed="false">Mai nap</button>
+                    </div>
+                    <label class="checkbox"><input type="checkbox" id="show-weekend"> Hétvége megjelenítése</label>
+                </div>
             </header>
+
+            <section class="card next-lesson-card" id="next-lesson-card" aria-live="polite">
+                <div class="next-lesson-icon">◷</div>
+                <div><span class="muted small">Következő órád</span><strong id="next-lesson-title">Órarend betöltése...</strong><span id="next-lesson-meta" class="muted small"></span></div>
+            </section>
 
             <div class="layout-timetable">
                 <section class="card" aria-label="Heti órarend">
