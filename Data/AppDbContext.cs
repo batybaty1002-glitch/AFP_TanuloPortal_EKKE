@@ -13,6 +13,14 @@ namespace TanuloPortal.Data
 <<<<<<< HEAD
 =======
         public DbSet<StudyDocument> StudyDocuments { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<TimeTableItem>()
+                .ToTable("TimetableItems");
+        }
     }
 >>>>>>> 3243486 (dokumentumtar: StudyDocuments DbSet hozzaadasa AppDbContexthez)
 
