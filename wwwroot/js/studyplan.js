@@ -11,20 +11,28 @@
     const resultCard = document.getElementById("plan-result-card");
     const result = document.getElementById("plan-result");
     const openTasksInfo = document.getElementById("open-tasks-info");
+    const listViewButton = document.getElementById("plan-view-list");
+    const weekViewButton = document.getElementById("plan-view-week");
     const daysInput = form.elements.maxDays;
     const daysValue = document.getElementById("max-days-value");
+    let lastPlan = null;
+    let currentView = "list";
 
-    function renderPlan(plan) {
-        const groups = TP.groupPlanByDay(plan.plan);
-        const totalMinutes = groups.reduce((sum, g) => sum + g.totalMinutes, 0);
+    function renderPlanContent() {
+        if (!lastPlan) return;
+        const plan = lastPlan;
+        const groups = TP.groupPlanByDay(plan.plan || []);
+        const totalMinutes = groups.reduce((sum, group) => sum + group.totalMinutes, 0);
+        const summaryHtml = `${plan.summary ? `<div class="plan-summary"><strong>Stratégia:</strong> ${esc(plan.summary)}</div>` : ""}
+            <p class="muted small">${(plan.plan || []).length} tanulási blokk · összesen ${esc(TP.formatMinutes(totalMinutes))}</p>`;
 
-        const groupsHtml = groups.map(group => `
+        const listHtml = groups.map(group => `
             <section class="plan-day">
                 <h4>${TP.icon("calendar")} ${esc(group.day)} <span class="badge">${esc(TP.formatMinutes(group.totalMinutes))}</span></h4>
                 <ul class="timeline">
                     ${group.items.map(item => `
                         <li>
-                            <div class="plan-title">${item.order}. ${esc(item.taskTitle)}</div>
+                            <div class="plan-title">${esc(item.order ?? "")} ${esc(item.taskTitle || "Tanulási blokk")}</div>
                             <div class="plan-meta">
                                 ${item.recommendedTimeSlot ? `<span class="badge badge-Normal">${TP.icon("clock")} ${esc(item.recommendedTimeSlot)}</span>` : ""}
                                 <span class="badge">${esc(TP.formatMinutes(item.estimatedMinutes))}</span>
@@ -35,19 +43,42 @@
                 </ul>
             </section>`).join("");
 
+        const weekHtml = groups.length ? `
+            <div class="plan-week-grid" aria-label="A tanulási terv heti naptárnézete">
+                ${groups.map(group => `
+                    <section class="plan-week-day">
+                        <header><strong>${esc(group.day)}</strong><span class="badge">${esc(TP.formatMinutes(group.totalMinutes))}</span></header>
+                        ${group.items.map(item => `
+                            <article class="plan-week-item">
+                                <span class="plan-week-time">${item.recommendedTimeSlot ? esc(item.recommendedTimeSlot) : "Időpont nincs megadva"}</span>
+                                <strong>${esc(item.taskTitle || "Tanulási blokk")}</strong>
+                                <span class="muted small">${esc(TP.formatMinutes(item.estimatedMinutes))}${item.priority ? ` · ${esc(TP.PRIORITY_LABELS[item.priority] || item.priority)}` : ""}</span>
+                                ${item.reason ? `<p class="muted small">${esc(item.reason)}</p>` : ""}
+                            </article>`).join("")}
+                    </section>`).join("")}
+            </div>` : '<div class="empty-state">Az AI nem javasolt tanulási blokkot.</div>';
+
         const tipsHtml = plan.tips && plan.tips.length
-            ? `<div class="card" style="margin-top:1.2rem"><h3>💡 Tanulási tippek</h3><ul class="tips-list">${plan.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`
+            ? `<div class="card plan-tips"><h3>💡 Tanulási tippek</h3><ul class="tips-list">${plan.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`
             : "";
 
-        result.innerHTML = `
-            ${plan.summary ? `<div class="plan-summary"><strong>Stratégia:</strong> ${esc(plan.summary)}</div>` : ""}
-            <p class="muted small">${plan.plan.length} tanulási blokk · összesen ${esc(TP.formatMinutes(totalMinutes))}</p>
-            ${groupsHtml || '<div class="empty-state">Az AI nem javasolt tanulási blokkot.</div>'}
-            ${tipsHtml}`;
+        result.innerHTML = `${summaryHtml}${currentView === "week" ? weekHtml : (listHtml || '<div class="empty-state">Az AI nem javasolt tanulási blokkot.</div>')}${tipsHtml}`;
+        listViewButton.classList.toggle("active", currentView === "list");
+        listViewButton.setAttribute("aria-pressed", String(currentView === "list"));
+        weekViewButton.classList.toggle("active", currentView === "week");
+        weekViewButton.setAttribute("aria-pressed", String(currentView === "week"));
+    }
 
+    function renderPlan(plan) {
+        lastPlan = plan;
+        currentView = "list";
+        renderPlanContent();
         resultCard.hidden = false;
         resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
     }
+
+    listViewButton.addEventListener("click", () => { currentView = "list"; renderPlanContent(); });
+    weekViewButton.addEventListener("click", () => { currentView = "week"; renderPlanContent(); });
 
     daysInput.addEventListener("input", () => { daysValue.textContent = `${daysInput.value} nap`; });
 
