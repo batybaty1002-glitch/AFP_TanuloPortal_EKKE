@@ -7,6 +7,7 @@
     <meta name="description" content="TanulóPortál – feladatkezelés, órarend és AI-alapú tanulássegítés egyetemistáknak.">
     <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard-enhancements.css">
     <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
 </head>
 <body data-requires-login="true" data-page="fooldal">
@@ -48,6 +49,22 @@
                 </div>
                 <div class="progress" role="progressbar" aria-label="Elvégzett feladatok aránya"><span id="completion-bar" style="width:0%"></span></div>
                 <p class="muted small" id="completion-text" style="margin-top:.6rem"></p>
+            </section>
+
+            <section class="grid grid-2 dashboard-extra-grid" style="margin-top:1.25rem" aria-label="Részletes összefoglaló">
+                <div class="card">
+                    <div class="card-header"><h3>Feladatok prioritás szerint</h3><a href="feladatok.html" class="btn btn-ghost btn-sm">Feladatok</a></div>
+                    <div id="priority-summary" class="dashboard-priority-list"><p class="muted small">Adatok betöltése...</p></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Heti órarendi összesítő</h3><a href="orarend.html" class="btn btn-ghost btn-sm">Órarend</a></div>
+                    <div class="dashboard-week-stats">
+                        <div><strong id="week-lesson-count">–</strong><span>óra hetente</span></div>
+                        <div><strong id="week-minute-count">–</strong><span>órarendi idő</span></div>
+                        <div><strong id="week-day-count">–</strong><span>aktív nap</span></div>
+                    </div>
+                    <p class="muted small" id="week-summary-note">Az összesítő az órarendedből készül.</p>
+                </div>
             </section>
 
             <section class="grid grid-2" style="margin-top:1.25rem">
