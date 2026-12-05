@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Időzítő – TanulóPortál</title>
+    <meta name="description" content="Tanulási és pihenési szakaszok időzítése a TanulóPortál időzítőjével.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/timer.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
+</head>
+<body data-requires-login="true" data-page="timer">
+    <div class="app">
+        <main class="content" id="main">
+            <header class="page-header">
+                <div>
+                    <h2>Időzítő</h2>
+                    <p>Oszd fel a tanulást fókuszidőszakokra és pihenőkre.</p>
+                </div>
+            </header>
+
+            <div class="timer-layout">
+                <section class="card timer-main" aria-label="Időzítő">
+                    <div class="timer-modes" role="group" aria-label="Időzítő módja">
+                        <button type="button" class="btn btn-sm active" data-mode="focus" aria-pressed="true">Tanulás</button>
+                        <button type="button" class="btn btn-sm" data-mode="short" aria-pressed="false">Rövid szünet</button>
+                        <button type="button" class="btn btn-sm" data-mode="long" aria-pressed="false">Hosszú szünet</button>
+                    </div>
+
+                    <div class="timer-clock" id="timer-clock" role="timer" aria-live="off">
+                        <div class="timer-clock-inner">
+                            <span class="timer-mode-label" id="timer-mode-label">Tanulás</span>
+                            <strong id="timer-time">25:00</strong>
+                            <span class="muted small" id="timer-status">Készen állsz?</span>
+                        </div>
+                    </div>
+
+                    <div class="timer-actions">
+                        <button type="button" class="btn btn-primary btn-lg" id="timer-start">Indítás</button>
+                        <button type="button" class="btn btn-lg" id="timer-reset">Visszaállítás</button>
+                        <button type="button" class="btn btn-lg" id="timer-next" hidden>Következő szakasz</button>
+                    </div>
+
+                    <div class="timer-session-count" aria-live="polite">
+                        <span class="muted small">Befejezett tanulási szakaszok</span>
+                        <strong id="timer-sessions">0 / 4</strong>
+                    </div>
+                </section>
+
+                <aside class="card timer-settings">
+                    <h3>Időtartamok</h3>
+                    <p class="muted small">Állítsd be, mennyi ideig tartson egy-egy szakasz.</p>
+                    <div class="field">
+                        <label for="timer-focus-minutes">Tanulás (perc)</label>
+                        <input type="number" id="timer-focus-minutes" min="1" max="90" value="25">
+                    </div>
+                    <div class="field">
+                        <label for="timer-short-minutes">Rövid szünet (perc)</label>
+                        <input type="number" id="timer-short-minutes" min="1" max="30" value="5">
+                    </div>
+                    <div class="field">
+                        <label for="timer-long-minutes">Hosszú szünet (perc)</label>
+                        <input type="number" id="timer-long-minutes" min="1" max="60" value="15">
+                    </div>
+                    <button type="button" class="btn btn-block" id="timer-save-settings">Időtartamok mentése</button>
+                    <button type="button" class="btn btn-ghost btn-block" id="timer-notifications">Böngészős értesítések engedélyezése</button>
+                    <p class="muted small" id="timer-settings-message" role="status"></p>
+                    <div class="timer-note"><strong>Hogyan működik?</strong><p>Alapbeállításként 25 perc tanulás után 5 perc szünet következik. Négy befejezett tanulási szakasz után hosszabb szünetet tarthatsz.</p></div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/timer.js"></script>
+</body>
+</html>
