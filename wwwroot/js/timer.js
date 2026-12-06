@@ -3,7 +3,8 @@
     "use strict";
 
     const STORAGE_KEY = "tp-timer-settings";
-    const defaults = { focus: 25, short: 5, long: 15 };
+    const defaults = { focus: 25, short: 5, long: 15, sessions: 4 };
+    const limits = { focus: 90, short: 30, long: 60, sessions: 20 };
     const modes = {
         focus: { label: "Tanulás", status: "Koncentrálj a feladatra!" },
         short: { label: "Rövid szünet", status: "Pihenj egy kicsit!" },
@@ -22,8 +23,9 @@
     const inputs = {
         focus: document.getElementById("timer-focus-minutes"),
         short: document.getElementById("timer-short-minutes"),
-        long: document.getElementById("timer-long-minutes")
-    };
+        long: document.getElementById("timer-long-minutes"),
+        sessions: document.getElementById("timer-session-target")
+};
 
     let settings = { ...defaults };
     let mode = "focus";
@@ -43,8 +45,8 @@
     function updateDisplay() {
         timeLabel.textContent = formatTime(remainingSeconds);
         modeLabel.textContent = modes[mode].label;
-        const cycleProgress = completedFocus === 0 ? 0 : (completedFocus % 4 || 4);
-        sessionsLabel.textContent = `${cycleProgress} / 4`;
+        const cycleProgress = completedFocus === 0 ? 0 : (completedFocus % settings.sessions || settings.sessions);
+        sessionsLabel.textContent = `${cycleProgress} / ${settings.sessions}`;
         const remainingPercent = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
         clockElement.style.background = `conic-gradient(var(--primary) ${remainingPercent}%, var(--surface-2) ${remainingPercent}%)`;
         document.title = `${formatTime(remainingSeconds)} – ${modes[mode].label} | TanulóPortál`;
@@ -77,7 +79,7 @@
         statusLabel.textContent = "A szakasz véget ért. Válts a következőre!";
         if (mode === "focus") {
             completedFocus += 1;
-            nextMode = completedFocus % 4 === 0 ? "long" : "short";
+            nextMode = completedFocus % settings.sessions === 0 ? "long" : "short";
             notify("A tanulási szakasz véget ért", nextMode === "long" ? "Tarts hosszabb szünetet!" : "Tarts egy rövid szünetet!");
         } else {
             nextMode = "focus";
@@ -161,7 +163,7 @@
     Object.entries(inputs).forEach(([key, input]) => {
         input.addEventListener("change", () => {
             const value = Number(input.value);
-            const max = key === "focus" ? 90 : key === "short" ? 30 : 60;
+            const max = limits[key];
             if (!Number.isInteger(value) || value < 1 || value > max) {
                 input.setCustomValidity(`1 és ${max} perc közötti egész számot adj meg.`);
             } else {
@@ -178,7 +180,7 @@
         const next = {};
         for (const [key, input] of Object.entries(inputs)) {
             const value = Number(input.value);
-            const max = key === "focus" ? 90 : key === "short" ? 30 : 60;
+            const max = limits[key];
             if (!Number.isInteger(value) || value < 1 || value > max) {
                 input.reportValidity();
                 return;
