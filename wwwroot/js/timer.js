@@ -150,7 +150,7 @@
             if (stored) {
                 for (const key of Object.keys(defaults)) {
                     const value = Number(stored[key]);
-                    if (Number.isInteger(value) && value >= 1 && value <= (key === "focus" ? 90 : key === "short" ? 30 : 60)) settings[key] = value;
+                    if (Number.isInteger(value) && value >= 1 && value <= limits[key]) settings[key] = value;
                 }
             }
         } catch { /* hibás vagy nem elérhető helyi beállítás esetén az alapértékek maradnak */ }
@@ -165,7 +165,11 @@
             const value = Number(input.value);
             const max = limits[key];
             if (!Number.isInteger(value) || value < 1 || value > max) {
-                input.setCustomValidity(`1 és ${max} perc közötti egész számot adj meg.`);
+                input.setCustomValidity(
+                    key === "sessions"
+                        ? `1 és ${max} közötti egész számot adj meg.`
+                        : `1 és ${max} perc közötti egész számot adj meg.`
+                );
             } else {
                 input.setCustomValidity("");
             }
