@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TanuloPortal.Data;
+using TanuloPortal.Extensions;
 using TanuloPortal.Models;
 using TanuloPortal.Services;
 
 namespace TanuloPortal.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class DocumentsController : ControllerBase
@@ -24,7 +27,6 @@ namespace TanuloPortal.Controllers
             public string Title { get; set; } = string.Empty;
             public string? SubjectName { get; set; }
             public string? NoteContent { get; set; }
-            public int? UserId { get; set; }
             public IFormFile? File { get; set; }
         }
 
@@ -39,20 +41,17 @@ namespace TanuloPortal.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<StudyDocument>>> GetDocuments(
             [FromQuery] string? subject = null,
-            [FromQuery] string? search = null,
-            [FromQuery] int? userId = null)
+            [FromQuery] string? search = null)
         {
-            var query = _context.StudyDocuments.AsQueryable();
+            var userId = User.GetUserId();
+            var query = _context.StudyDocuments
+                .AsNoTracking()
+                .Where(d => d.UserId == userId);
 
             if (!string.IsNullOrWhiteSpace(subject))
             {
                 query = query.Where(d => d.SubjectName != null &&
                                          d.SubjectName.ToLower().Contains(subject.Trim().ToLower()));
-            }
-
-            if (userId.HasValue)
-            {
-                query = query.Where(d => d.UserId == userId.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(search))
@@ -73,10 +72,10 @@ namespace TanuloPortal.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<StudyDocument>> GetDocument(int id)
         {
-            var document = await _context.StudyDocuments.FindAsync(id);
+            var document = await FindOwnDocumentAsync(id);
             if (document == null)
             {
-                return NotFound();
+                return NotFound(new { message = "A dokumentum nem található." });
             }
 
             return document;
@@ -85,10 +84,10 @@ namespace TanuloPortal.Controllers
         [HttpGet("{id}/download")]
         public async Task<IActionResult> DownloadDocument(int id)
         {
-            var document = await _context.StudyDocuments.FindAsync(id);
+            var document = await FindOwnDocumentAsync(id);
             if (document == null)
             {
-                return NotFound();
+                return NotFound(new { message = "A dokumentum nem található." });
             }
 
             if (string.IsNullOrWhiteSpace(document.StoredFileName))
@@ -118,6 +117,8 @@ namespace TanuloPortal.Controllers
             }
 
             document.Id = 0;
+            document.UserId = User.GetUserId();
+            document.User = null;
             document.Title = document.Title.Trim();
             document.SubjectName = string.IsNullOrWhiteSpace(document.SubjectName) ? null : document.SubjectName.Trim();
             document.CreatedAt = DateTime.UtcNow;
@@ -147,7 +148,7 @@ namespace TanuloPortal.Controllers
                 Title = request.Title.Trim(),
                 SubjectName = string.IsNullOrWhiteSpace(request.SubjectName) ? null : request.SubjectName.Trim(),
                 NoteContent = request.NoteContent,
-                UserId = request.UserId,
+                UserId = User.GetUserId(),
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -186,10 +187,10 @@ namespace TanuloPortal.Controllers
                 return BadRequest(new { message = "A cím megadása kötelező." });
             }
 
-            var existing = await _context.StudyDocuments.FindAsync(id);
+            var existing = await FindOwnDocumentAsync(id);
             if (existing == null)
             {
-                return NotFound();
+                return NotFound(new { message = "A dokumentum nem található." });
             }
 
             existing.Title = request.Title.Trim();
@@ -204,10 +205,10 @@ namespace TanuloPortal.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteDocument(int id)
         {
-            var document = await _context.StudyDocuments.FindAsync(id);
+            var document = await FindOwnDocumentAsync(id);
             if (document == null)
             {
-                return NotFound();
+                return NotFound(new { message = "A dokumentum nem található." });
             }
 
             await _storageService.DeleteFileAsync(document.StoredFileName);
@@ -216,6 +217,13 @@ namespace TanuloPortal.Controllers
             await _context.SaveChangesAsync();
 
             return NoContent();
+        }
+
+        /// <summary>Csak a bejelentkezett felhasználó saját dokumentumát adja vissza, másét nem.</summary>
+        private Task<StudyDocument?> FindOwnDocumentAsync(int id)
+        {
+            var userId = User.GetUserId();
+            return _context.StudyDocuments.FirstOrDefaultAsync(d => d.Id == id && d.UserId == userId);
         }
     }
 }
