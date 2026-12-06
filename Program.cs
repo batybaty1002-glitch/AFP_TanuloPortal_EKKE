@@ -92,7 +92,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseDefaultFiles();   // a "/" kérésre az index.html töltődik be
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // A böngésző minden betöltéskor ellenőrzi, változott-e a fájl, így nem ragad be régi JS/CSS.
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
+});
 
 // A routing a statikus fájlok UTÁN jön, hogy a lenti „minden más cím” (fallback) útvonal
 // ne nyelje el a létező HTML/CSS/JS fájlokat.
