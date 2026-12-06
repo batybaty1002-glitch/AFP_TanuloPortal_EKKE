@@ -481,3 +481,8 @@ fieldset.quiz-question + fieldset.quiz-question { margin-top: 1rem; }
 @media (max-width: 1100px) { .lesson-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .lesson-form-grid { grid-template-columns: 1fr; } .lesson-form-grid .span-2 { grid-column: auto; } }
 .lesson-form-grid .swatch { width: 24px; height: 24px; }
+
+/* ---------- Dokumentumtár ---------- */
+.doc-note { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.task-meta a.badge { text-decoration: none; color: var(--primary); }
+.task-meta a.badge:hover { text-decoration: underline; }
