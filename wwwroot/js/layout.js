@@ -13,6 +13,7 @@
         { page: "fooldal", href: "fooldal.html", label: "Főoldal", icon: "home" },
         { page: "feladatok", href: "feladatok.html", label: "Feladataim", icon: "tasks" },
         { page: "orarend", href: "orarend.html", label: "Órarend", icon: "calendar" },
+        { page: "dokumentumok", href: "dokumentumok.html", label: "Dokumentumtár", icon: "folder" },
         { page: "kviz", href: "kviz.html", label: "AI-kvíz", icon: "sparkles", group: "AI eszközök" },
         { page: "tanulasi-terv", href: "tanulasi-terv.html", label: "Tanulási terv", icon: "route" },
         { page: "timer", href: "timer.html", label: "Időzítő", icon: "clock", group: "Tanulási eszközök" }
