@@ -11,6 +11,8 @@ namespace TanuloPortal.Data
         public DbSet<User> Users { get; set; }
         public DbSet<TimeTableItem> TimeTableItems { get; set; }
 
+        public DbSet<StudyDocument> StudyDocuments { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

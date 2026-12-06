@@ -9,8 +9,6 @@ using TanuloPortal.Data;
 using TanuloPortal.Models;
 
 namespace TanuloPortal.Services;
-
-/// <summary>AI funkciók (kvíz, tanulási terv) a Groq OpenAI-kompatibilis API-ján keresztül.</summary>
 public class AiService : IAiService
 {
     private const int MaxDocumentChars = 15000;

@@ -379,16 +379,16 @@ Kitöltendő jegyzőkönyv. **Felelős:** Vas Olivér · Végrehajtás dátuma: 
 
 | # | Kapcsolódó funkció | Lépés | Elvárt eredmény | Tényleges eredmény | OK? |
 |---|---|---|---|---|---|
-| 1 | – | `dotnet run`, majd a `http://localhost:5024` megnyitása | A nyitóoldal betölt, a konzolban nincs hiba | | ✅ |
-| 2 | F-01, F-02 | Regisztráció, majd bejelentkezés | Az irányítópult a felhasználó nevével jelenik meg | | ✅ |
-| 3 | F-05, F-12 | Feladat felvétele határidővel | Megjelenik a listában és az irányítópulton | | ✅ |
-| 4 | F-08, F-12 | Óra felvétele a mai napra | Megjelenik az órarendben és a „Mai óráid” blokkban | | ✅ |
-| 5 | F-09 | AI-kvíz témából (beállított API-kulccsal) | Valódi kérdések jönnek, a kiértékelés működik | | ✅ |
-| 6 | F-10 | AI-kvíz egy saját PDF és egy PPTX jegyzetből | A kérdések a jegyzet tartalmára vonatkoznak | | ✅ |
-| 7 | F-13 | Tanulási terv | Napokra bontott terv, a foglalt órákat elkerüli, a mai naptól indul | | ✅ |
-| 8 | F-11 | AI-kvíz API-kulcs nélkül (`dotnet user-secrets remove "GroqSettings:ApiKey"`, újraindítás) | „Az AI szolgáltatás nincs beállítva…” üzenet, a többi funkció működik | | ✅ |
-| 9 | F-03 | Kijelentkezés, majd a `feladatok.html` címre lépés | Visszairányít a belépésre | | ✅ |
-| 10 | F-03 | Második felhasználóval belépés | Az első felhasználó adatai nem látszanak | | ✅ |
-| 11 | F-14 | Mobil nézet (böngésző fejlesztői eszköz, 390 px) | A menü hamburger gombbal nyílik, minden használható | | ✅ |
-| 12 | F-14 | Sötét téma be/ki | Minden oldal olvasható marad | | ✅ |
-| 13 | – | Ugyanez Firefoxban és Edge-ben (1–4. lépés) | Azonos működés | | ✅ |
+| 1 | – | `dotnet run`, majd a `http://localhost:5024` megnyitása | A nyitóoldal betölt, a konzolban nincs hiba | A nyitóoldal betölt, a konzolban nincs hiba| ✅ |
+| 2 | F-01, F-02 | Regisztráció, majd bejelentkezés | Az irányítópult a felhasználó nevével jelenik meg | Az irányítópult a felhasználó nevével jelenik meg| ✅ |
+| 3 | F-05, F-12 | Feladat felvétele határidővel | Megjelenik a listában és az irányítópulton | Megjelenik a listában és az irányítópulton| ✅ |
+| 4 | F-08, F-12 | Óra felvétele a mai napra | Megjelenik az órarendben és a „Mai óráid” blokkban | Megjelenik az órarendben és a „Mai óráid” blokkban| ✅ |
+| 5 | F-09 | AI-kvíz témából (beállított API-kulccsal) | Valódi kérdések jönnek, a kiértékelés működik | Valódi kérdések jönnek, a kiértékelés működik| ✅ |
+| 6 | F-10 | AI-kvíz egy saját PDF és egy PPTX jegyzetből | A kérdések a jegyzet tartalmára vonatkoznak | A kérdések a jegyzet tartalmára vonatkoznak| ✅ |
+| 7 | F-13 | Tanulási terv | Napokra bontott terv, a foglalt órákat elkerüli, a mai naptól indul | Napokra bontott terv generálódott a mai dátummal kezdődően, az órarendi elfoglaltságokat kihagyva.| ✅ |
+| 8 | F-11 | AI-kvíz API-kulcs nélkül (`dotnet user-secrets remove "GroqSettings:ApiKey"`, újraindítás) | „Az AI szolgáltatás nincs beállítva…” üzenet, a többi funkció működik | Megjelent az ’Az AI szolgáltatás nincs beállítva...’ hibaüzenet, az alkalmazás többi része hiba nélkül használható maradt.| ✅ |
+| 9 | F-03 | Kijelentkezés, majd a `feladatok.html` címre lépés | Visszairányít a belépésre | Visszairányít a kezdőoldalra| ✅ |
+| 10 | F-03 | Második felhasználóval belépés | Az első felhasználó adatai nem látszanak | Az első felhasználó adatai nem látszanak| ✅ |
+| 11 | F-14 | Mobil nézet (böngésző fejlesztői eszköz, 390 px) | A menü hamburger gombbal nyílik, minden használható | Minden megfelelőenműködik , mobilon teljes mértékben kezelhető| ✅ |
+| 12 | F-14 | Sötét téma be/ki | Minden oldal olvasható marad | Minden oldal olvasható marad| ✅ |
+| 13 | – | Ugyanez Firefoxban és Edge-ben (1–4. lépés) | Azonos működés | Azonos működés| ✅ |

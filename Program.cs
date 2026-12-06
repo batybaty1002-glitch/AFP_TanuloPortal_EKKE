@@ -11,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=tanuloportal.db"));
 
-// ---------- Hitelesítés (cookie alapú bejelentkezés) ----------
+
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -45,6 +45,9 @@ builder.Services.AddHttpClient<IAiService, AiService>(client =>
     client.Timeout = TimeSpan.FromSeconds(90);
 });
 
+// ---------- Dokumentumtár szolgáltatás ----------
+builder.Services.AddScoped<IDocumentStorageService, DocumentStorageService>();
+
 builder.Services
     .AddControllers(options =>
     {
@@ -70,6 +73,9 @@ builder.Services
             });
         };
     });
+builder.Services.AddControllers();
+builder.Services.AddScoped<IAiService, AiService>();
+builder.Services.AddScoped<IDocumentStorageService, DocumentStorageService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
