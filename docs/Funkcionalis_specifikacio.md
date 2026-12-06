@@ -5,9 +5,9 @@
 <!-- kv -->
 | **Projekt** | TanulóPortál webalkalmazás (AFP_TanuloPortal_EKKE) |
 |---|---|
-| **Dokumentumverzió** | 2.0 |
+| **Dokumentumverzió** | 2.2 |
 | **Első kiadás** | 2026. november 20. (1.0) |
-| **Utolsó frissítés** | 2026. december 1. (2.0) |
+| **Utolsó frissítés** | 2026. december 6. (2.2) |
 | **Felhasználás** | Tantárgyi dokumentáció és beadás |
 | **Kapcsolódó dokumentumok** | Rendszerterv, Bugriport, Tesztelési dokumentáció, API dokumentáció (mind a `docs` mappában) |
 
@@ -20,6 +20,7 @@ A dokumentum célja a TanulóPortál webalkalmazás elvárt működésének pont
 | 1.0 | 2026. 11. 20. | Első változat (F-01 – F-11, UC-01 – UC-09) a kiinduló kódállapot alapján. |
 | 2.0 | 2026. 12. 01. | Frissítés a 2.0-s kódhoz: cookie-alapú munkamenet, felhasználónkénti adatok, határidő, keresés és szűrés, órarend-felület, kvízfelület és -kiértékelés. Új funkciók: F-12 Irányítópult, F-13 Tanulási terv, F-14 Megjelenés. Új használati esetek: UC-10 – UC-12. Új ábrák: használatieset-diagram, állapotdiagram, képernyőtervek. Új fejezet: 7. Követelmények és tesztek megfeleltetése. |
 | 2.1 | 2026. 12. 01. | A projektátvizsgálás javításai (BUG-33 – BUG-45): a felhasználónév kis- és nagybetűtől független, egységes e-mail-szabály, a határidő értékhatára, 404-es oldal, egységesen magyar validációs üzenetek, jelszó-megjelenítő. |
+| 2.2 | 2026. 12. 06. | A program új funkcióinak felvétele: F-15 Dokumentumtár, F-16 Időzítő, UC-13 – UC-14. Bővítések a meglévő funkciókban: határidő-szűrő és rendezés a feladatoknál (F-04), napi nézet és következő óra az órarendben (F-08), kérdésenkénti lapozás a kvízben (F-09), prioritás- és heti órarendi összesítő az irányítópulton (F-12), heti naptárnézet a tanulási tervben (F-13). Frissült az oldallista, az API-végpontok, a hibaválaszok és a tesztmegfeleltetés. |
 
 # 1. Bevezetés
 
@@ -31,6 +32,8 @@ A TanulóPortál egy böngészőben futó tanulástámogató webalkalmazás hall
 - kezeli a heti órarendjét egy grafikus heti nézetben;
 - mesterséges intelligencia segítségével gyakorló kvízt készít egy témából vagy egy feltöltött tananyagból, és azonnal ki is értékeli;
 - személyre szabott tanulási tervet kér, amely a feladataira és az órarendjére épül;
+- a dokumentumtárban tantárgyanként tárolja a jegyzeteit és a tananyagfájljait;
+- az időzítővel tanulási szakaszokra és szünetekre osztja a tanulást;
 - az irányítópulton áttekinti a haladását, a mai óráit és a közelgő feladatait.
 
 ## 1.2 Hatókör
@@ -42,6 +45,8 @@ A TanulóPortál egy böngészőben futó tanulástámogató webalkalmazás hall
 | Heti órarend grafikus nézete, ütközésfigyeléssel | Külső naptár-integráció (Google Naptár, iCal, Neptun) |
 | AI-kvíz témából és feltöltött fájlból (.pdf, .pptx, .docx, .txt, .md), kiértékeléssel | Kvízeredmények, előzmények és statisztikák mentése |
 | AI-alapú tanulási terv | Szkennelt dokumentumok szövegfelismerése (OCR) |
+| Dokumentumtár: jegyzetek és fájlok (.pdf, .docx, .txt, .md, .png, .jpg, .jpeg) tárolása, letöltése, felhasználónként elkülönítve | Dokumentumok megosztása más felhasználókkal, mappák, verziókezelés, a feltöltött fájl cseréje |
+| Időzítő tanulási szakaszokkal és szünetekkel, böngészős értesítéssel | Az időzítő előzményeinek és statisztikáinak mentése a szerveren |
 | Irányítópult, hibaüzenetek és visszajelzések, sötét téma, mobilnézet | Mobil natív alkalmazás, valós idejű többfelhasználós funkciók, jelszó-visszaállítás |
 
 ## 1.3 Fogalmak
@@ -58,7 +63,9 @@ A TanulóPortál egy böngészőben futó tanulástámogató webalkalmazás hall
 | Kvíz | Négyválaszos, magyar nyelvű gyakorlókérdések sorozata, kérdésenként egy helyes válasszal és opcionális magyarázattal. |
 | Tananyag | A felhasználó által feltöltött dokumentum (.pdf, .pptx, .docx, .txt, .md, max. 10 MB), amelyből a kvíz készül. |
 | Tanulási terv | Az AI által javasolt, napokra bontott tanulási ütemterv a felhasználó feladatai és órarendje alapján. |
-| Irányítópult | A főoldal: statisztikák, haladás, mai órák és közelgő feladatok. |
+| Dokumentum | A dokumentumtár egy eleme: cím, opcionális tantárgy, jegyzetszöveg és/vagy csatolt fájl (.pdf, .docx, .txt, .md, .png, .jpg, .jpeg, max. 20 MB). A kvízhez feltöltött tananyaggal szemben a szerveren tárolódik. |
+| Időzítő szakasz | Az időzítő egy egysége: tanulás (alapértelmezés: 25 perc), rövid szünet (5 perc) vagy hosszú szünet (15 perc). A hosszú szünet a beállított számú (alapértelmezés: 4) tanulási szakasz után következik. |
+| Irányítópult | A főoldal: statisztikák, haladás, mai órák, közelgő feladatok, prioritás szerinti és heti órarendi összesítő. |
 | AI-szolgáltatás | A külső Groq API, amely a kvízt és a tervet JSON formátumban állítja elő; csak a backend hívja. |
 | Munkamenet | A sikeres bejelentkezéskor létrejövő, a böngészőben tárolt, JavaScriptből nem olvasható cookie; 7 napig érvényes, használat közben megújul. |
 
@@ -84,6 +91,8 @@ A TanulóPortál egy böngészőben futó tanulástámogató webalkalmazás hall
 | AI-kvíz témából és fájlból (F-09, F-10) | Nem | Igen |
 | Irányítópult (F-12) | Nem | Igen |
 | Tanulási terv (F-13) | Nem | Igen, csak saját adatokból |
+| Dokumentumtár (F-15) | Nem | Igen, csak saját dokumentumok |
+| Időzítő (F-16) | Nem | Igen |
 
 # 3. Funkciók részletes leírása
 
@@ -125,11 +134,11 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **F-04 Feladatok listázása, keresése és szűrése** | |
 |---|---|
 | **Leírás** | A Feladataim oldal megjeleníti a felhasználó feladatait címmel, leírással, állapottal, prioritással és határidővel, kereshető és szűrhető módon. |
-| **Bemenet** | Az oldal megnyitása; keresőszöveg; állapot- és prioritásszűrő. |
-| **Feldolgozás** | A `tasks.js` lekéri a `GET /api/tasks` végpontot. A sorrend: előbb a nyitott feladatok határidő szerint, aztán a határidő nélküliek, a kész feladatok a végén. A keresés (cím és leírás, kis- és nagybetűtől függetlenül) és a szűrés kliensoldalon, azonnal fut. |
+| **Bemenet** | Az oldal megnyitása; keresőszöveg; állapot-, prioritás- és határidő-szűrő (minden határidő, csak lejárt, mai határidő, következő 7 nap, határidő nélkül); rendezés (határidő, prioritás vagy cím szerint). |
+| **Feldolgozás** | A `tasks.js` lekéri a `GET /api/tasks` végpontot. A keresés (cím és leírás, kis- és nagybetűtől függetlenül), a szűrés és a rendezés kliensoldalon, azonnal fut. Alapértelmezett rendezés: határidő szerint növekvő, a határidő nélküli feladatok a végén. Prioritás szerinti rendezésnél előbb a Magas, majd a Normál és az Alacsony; cím szerint magyar ábécérendben. A „Mai határidő” és a „Következő 7 nap” szűrő a kész feladatokat nem mutatja. |
 | **Kimenet** | Feladatlista jelvényekkel (állapot, prioritás, határidő: „2 nap múlva”, „Tegnap járt le”, a lejárt feladat pirossal), számláló („3 / 5 feladat · 1 kész”). Üres lista: „Még nincs feladatod…”, üres szűrési eredmény: „Nincs a szűrésnek megfelelő feladat.” |
 | **Hibaesetek** | Ha a lista nem tölthető be, a lista helyén hibaszöveg, a sarokban hibaértesítés jelenik meg (F-11). |
-| **Elfogadási kritérium** | A felhasználó összes saját feladata megjelenik, más felhasználóké soha. A szűrők helyesen működnek és kombinálhatók. |
+| **Elfogadási kritérium** | A felhasználó összes saját feladata megjelenik, más felhasználóké soha. A szűrők helyesen működnek és kombinálhatók, a rendezés a kiválasztott szempont szerint történik. |
 | **Felelős** | Backend: TasksController (`GET /api/tasks`). Frontend: `feladatok.html`, `js/tasks.js`, `js/utils.js` (filterTasks). |
 | **Állapot** | Kész. |
 
@@ -170,8 +179,8 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 |---|---|
 | **Leírás** | A felhasználó heti nézetben látja az óráit, és felveheti, szerkesztheti, törölheti őket. |
 | **Bemenet** | Tantárgy (kötelező), nap (hétfő–vasárnap), kezdés és befejezés (`ÓÓ:PP`), terem, oktató (opcionális), szín (8 előre megadott vagy egyéni). |
-| **Feldolgozás** | Az oldal a `GET /api/timetable` végpontból heti rácsot épít (H–P, kapcsolóval vagy hétvégi óra esetén H–V), a mai napot kiemeli. Mentés előtt a kliens ellenőrzi a kötelező mezőket, az időrendet és az ütközést, majd `POST` / `PUT` kérést küld. A szerver ugyanezeket újra ellenőrzi. Egy órára kattintva az óra szerkeszthető vagy törölhető (megerősítéssel). |
-| **Kimenet** | Az óra a megfelelő nap oszlopában jelenik meg (idő, tantárgy, terem, oktató, színes jelölés). Heti összesítő: „5 óra hetente · összesen 8 óra 10 perc”. |
+| **Feldolgozás** | Az oldal a `GET /api/timetable` végpontból heti rácsot épít (H–P, kapcsolóval vagy hétvégi óra esetén H–V), a mai napot kiemeli. A „Heti nézet” / „Mai nap” kapcsolóval csak a mai nap órái is megjeleníthetők (napi nézetben a hétvége-kapcsoló nem használható). Az oldal tetején a „Következő órád” kártya mutatja a legközelebbi, még el nem kezdődött órát (ma, holnap, a hét egy napján vagy jövő héten). Mentés előtt a kliens ellenőrzi a kötelező mezőket, az időrendet és az ütközést, majd `POST` / `PUT` kérést küld. A szerver ugyanezeket újra ellenőrzi. Egy órára kattintva az óra szerkeszthető vagy törölhető (megerősítéssel). |
+| **Kimenet** | Az óra a megfelelő nap oszlopában jelenik meg (idő, tantárgy, terem, oktató, színes jelölés). Heti összesítő: „5 óra hetente · összesen 8 óra 10 perc”. Következő óra: tantárgy, nap, idősáv, terem, oktató; ha nincs óra: „Még nincs felvett órád”. Napi nézetben óra nélküli napon: „Ma nincs órád”. |
 | **Hibaesetek** | Hiányzó tantárgy, rossz időformátum, ha a befejezés nem a kezdés után van: 400. Ütközés: 409 („Ütközés: ebben az idősávban már van órád (Matek, 08:00–09:40).”). Nem létező vagy más felhasználóhoz tartozó óra: 404. |
 | **Elfogadási kritérium** | Érvényes óra mentés után a megfelelő napon jelenik meg. Ütköző vagy hibás időpontú óra nem kerül mentésre. Más felhasználó órái nem látszanak, és nem okoznak ütközést. |
 | **Felelős** | Backend: TimeTableController (`/api/timetable`), TimeTableInput. Frontend: `orarend.html`, `js/timetable.js`. |
@@ -181,8 +190,8 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 |---|---|
 | **Leírás** | A felhasználó megad egy témát és egy kérdésszámot, a rendszer pedig magyar nyelvű, négyválaszos gyakorlókvízt készít belőle, amelyet a felhasználó ki is tölthet. |
 | **Bemenet** | Téma (kötelező, max. 200 karakter), kérdések száma 1–10 (alapérték: 5). JSON: `topic`, `questionCount`. |
-| **Feldolgozás** | A frontend és az AiController is ellenőrzi a bemenetet. Az AiService magyar nyelvű promptot állít össze, és meghívja a Groq API-t (`openai/gpt-oss-120b`, JSON-kimenet). Az `AiResponseParser` kiszűri a hibás kérdéseket (rossz index, hiányzó opció). A felület rádiógombokkal jeleníti meg a kérdéseket. A „Kiértékelés” gomb figyelmeztet a megválaszolatlan kérdésekre, majd kiszámolja a pontszámot. |
-| **Kimenet** | Kérdések kérdésenként négy válaszlehetőséggel. Kiértékelés után: pontszám-gyűrű (%), „x / y helyes válasz”, biztató üzenet, a helyes válasz zölddel, a hibás pirossal, kérdésenként magyarázat. |
+| **Feldolgozás** | A frontend és az AiController is ellenőrzi a bemenetet. Az AiService magyar nyelvű promptot állít össze, és meghívja a Groq API-t (`openai/gpt-oss-120b`, JSON-kimenet). Az `AiResponseParser` kiszűri a hibás kérdéseket (rossz index, hiányzó opció). A felület egyszerre egy kérdést mutat rádiógombokkal; az „Előző” és „Következő” gombokkal, illetve a számozott kérdésjelölőkkel lehet lapozni, a haladásjelző mutatja, hányadik kérdésnél tart a felhasználó. A „Megjelölés későbbre” gombbal egy kérdés megjelölhető (a jelölő kiemelve jelenik meg), majd visszavonható. Kiértékelés után minden kérdés egyszerre látszik, a lapozó eszközök eltűnnek. A „Kiértékelés” gomb figyelmeztet a megválaszolatlan kérdésekre, majd kiszámolja a pontszámot. |
+| **Kimenet** | Kérdések kérdésenként négy válaszlehetőséggel, „2 / 5 kérdés” haladásjelzővel és kérdésjelölőkkel. Kiértékelés után: pontszám-gyűrű (%), „x / y helyes válasz”, biztató üzenet, a helyes válasz zölddel, a hibás pirossal, kérdésenként magyarázat. |
 | **Hibaesetek** | Üres téma: „A téma megadása kötelező!” (kérés nélkül). Kérdésszám 1–10-en kívül: 400. Hiányzó vagy érvénytelen API-kulcs: 503. Túl sok kérés: 429. AI-hiba vagy használhatatlan válasz: 502. Időtúllépés: 504. Minden esetben magyar üzenet, a belső részletek nélkül. |
 | **Elfogadási kritérium** | Érvényes témára feldolgozható kvíz jön vissza, minden kérdés érvényes helyes-válasz sorszámmal. Hibás bemenetnél a kérés nem jut el az AI-szolgáltatáshoz. A kiértékelés helyesen számolja a pontszámot. |
 | **Felelős** | Backend: AiController (`POST /api/ai/generate-quiz`), AiService, AiResponseParser. Frontend: `kviz.html`, `js/quiz.js`. |
@@ -215,9 +224,9 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **Leírás** | A főoldal áttekintést ad a felhasználó tanulási helyzetéről. |
 | **Bemenet** | A főoldal megnyitása. |
 | **Feldolgozás** | A `dashboard.js` egyszerre kéri le a feladatokat és az órarendet, és kliensoldalon számolja a statisztikákat. |
-| **Kimenet** | Napszaknak megfelelő üdvözlés névvel; gyorsgombok (Új feladat, AI-kvíz, Tanulási terv); négy statisztika (összes, folyamatban, kész, lejárt); haladásjelző (a kész feladatok aránya); a mai nap órái időrendben; legfeljebb 5 közelgő, nem kész feladat határidő, majd prioritás szerint. |
-| **Hibaesetek** | Betöltési hiba esetén hibaértesítés jelenik meg. Ha ma nincs óra: „Ma nincs órád…”, ha nincs nyitott feladat: „Nincs nyitott feladatod.” |
-| **Elfogadási kritérium** | A statisztikák pontosan megegyeznek a feladatlista adataival, a kész feladatok nem szerepelnek a közelgők között. |
+| **Kimenet** | Napszaknak megfelelő üdvözlés névvel; gyorsgombok (Új feladat, AI-kvíz, Tanulási terv); négy statisztika (összes, folyamatban, kész, lejárt); haladásjelző (a kész feladatok aránya); a mai nap órái időrendben; legfeljebb 5 közelgő, nem kész feladat határidő, majd prioritás szerint; a nyitott feladatok megoszlása prioritás szerint (Magas, Normál, Alacsony: darabszám és arányjelző sáv); heti órarendi összesítő (órák száma hetente, összes órarendi idő, aktív napok száma). |
+| **Hibaesetek** | Betöltési hiba esetén hibaértesítés jelenik meg. Ha ma nincs óra: „Ma nincs órád…”, ha nincs nyitott feladat: „Nincs nyitott feladatod.” (a közelgő feladatoknál és a prioritás szerinti összesítőben is), ha nincs felvett óra: „Még nincs órád felvéve az órarendbe.” |
+| **Elfogadási kritérium** | A statisztikák pontosan megegyeznek a feladatlista adataival, a kész feladatok nem szerepelnek a közelgők között és a prioritás szerinti összesítőben. A heti összesítő megegyezik az órarend adataival. |
 | **Felelős** | Frontend: `fooldal.html`, `js/dashboard.js`, `js/utils.js` (taskStats, upcomingTasks). |
 | **Állapot** | Kész. |
 
@@ -226,7 +235,7 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **Leírás** | Az AI a felhasználó feladatai (prioritás, határidő, állapot) és órarendje alapján napokra bontott tanulási tervet készít. |
 | **Bemenet** | Fókusz (szabad szöveg, opcionális, max. 500 karakter), időtáv 1–30 nap (alapérték: 7), kész feladatok bevonása (alapértelmezésben nem). JSON: `focusNote`, `maxDays`, `includeCompletedTasks`. |
 | **Feldolgozás** | Az oldal először megmutatja, hány nyitott feladat és óra alapján készül a terv. A backend összegyűjti a felhasználó saját adatait, a mai dátummal együtt elküldi az AI-nak, és arra utasítja, hogy kerülje a foglalt órákat, és a sürgős feladatokat tegye előre. A választ az `AiResponseParser` ellenőrzi, sorba rendezi és újraszámozza. |
-| **Kimenet** | Stratégia-összefoglaló; napokra csoportosított idővonal (sorszám, feladat, idősáv, becsült idő, prioritás, indoklás) napi összidővel; tanulási tippek. |
+| **Kimenet** | Stratégia-összefoglaló; napokra csoportosított idővonal (sorszám, feladat, idősáv, becsült idő, prioritás, indoklás) napi összidővel; tanulási tippek. A „Lista” / „Heti naptár” kapcsolóval a terv naponkénti oszlopokban, naptárszerűen is megjeleníthető; új terv mindig lista nézetben nyílik meg. |
 | **Hibaesetek** | Nincs nyitott feladat: 400 („Nincs olyan feladatod, amiből tanulási tervet lehetne készíteni…”), AI-hívás nélkül. Az időtáv 1–30-on kívül vagy 500 karakternél hosszabb fókusz: 400. AI-hibák: ld. F-09. |
 | **Elfogadási kritérium** | A terv csak a felhasználó saját feladataiból és óráiból készül, és napok szerint csoportosítva jelenik meg. |
 | **Felelős** | Backend: AiController (`POST /api/ai/generate-study-plan`), AiService, AiResponseParser. Frontend: `tanulasi-terv.html`, `js/studyplan.js`. |
@@ -241,6 +250,28 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **Hibaesetek** | Ha a `localStorage` nem elérhető (pl. privát mód), a világos téma marad. |
 | **Elfogadási kritérium** | A választott téma újratöltés után is megmarad. 390 px széles képernyőn minden funkció elérhető. |
 | **Felelős** | Frontend: `css/style.css`, `js/layout.js`, `js/common.js`. |
+| **Állapot** | Kész. |
+
+| **F-15 Dokumentumtár** | |
+|---|---|
+| **Leírás** | A felhasználó jegyzeteket és tananyagfájlokat tárol tantárgyanként, kereshető listában. A dokumentumokat letöltheti, szerkesztheti és törölheti. |
+| **Bemenet** | Cím (kötelező, max. 200), tantárgy (opcionális, max. 120, a már használt tantárgyak felajánlásával), jegyzetszöveg (opcionális), fájl (opcionális; .pdf, .docx, .txt, .md, .png, .jpg, .jpeg, max. 20 MB, kattintással vagy húzással). A jegyzetszöveg és a fájl közül legalább az egyik kötelező. Feltöltés: multipart űrlap (`title`, `subjectName`, `noteContent`, `file`). Szerkesztés: JSON (`id`, `title`, `subjectName`, `noteContent`). |
+| **Feldolgozás** | A `documents.js` lekéri a `GET /api/documents` végpontot, és a listát a létrehozás ideje szerint csökkenő sorrendben mutatja. A keresés (cím, jegyzet, fájlnév, tantárgy) és a tantárgyszűrő kliensoldalon, azonnal fut. Feltöltés előtt a kliens ellenőrzi a címet, a kiterjesztést és a méretet, majd `POST /api/documents/upload` kérést küld. A szerver újra ellenőriz, a fájlt egyedi (GUID) néven menti az `App_Data/uploads` mappába, és a dokumentumot a bejelentkezett felhasználóhoz rendeli. A fájlnévre kattintva a `GET /api/documents/{id}/download` az eredeti néven tölti le a fájlt. Szerkesztéskor csak a cím, a tantárgy és a jegyzet módosítható (`PUT /api/documents/{id}`), a csatolt fájl nem cserélhető. Törléskor a szerver a tárolt fájlt is törli. Minden végpont csak a felhasználó saját dokumentumait éri el. |
+| **Kimenet** | Dokumentumlista: cím, jegyzet (4 sor után levágva), jelvények (tantárgy, letölthető fájlnév mérettel, létrehozás dátuma), számláló („3 / 5 dokumentum”). Értesítések: „A dokumentum feltöltése sikerült.”, „A dokumentum módosítása sikerült.”, „A dokumentum törlése sikerült.” Üres lista: „Még nincs dokumentumod…”, üres szűrési eredmény: „Nincs a szűrésnek megfelelő dokumentum.” |
+| **Hibaesetek** | Hiányzó cím: „A cím megadása kötelező.” Se jegyzet, se fájl: „Adj meg jegyzetszöveget vagy tölts fel egy fájlt.” Nem támogatott fájltípus vagy 20 MB-nál nagyobb fájl: hibaüzenet az űrlap alatt (kliens- és szerveroldalon is, 400). Nem létező vagy más felhasználóhoz tartozó dokumentum: 404 („A dokumentum nem található.”). Fájl nélküli dokumentum letöltése: 400, hiányzó tárolt fájl: 404. Törlés csak megerősítés után történik. |
+| **Elfogadási kritérium** | A feltöltött dokumentum azonnal megjelenik a listában, újratöltés után is megmarad, a fájl letölthető az eredeti nevén. Más felhasználó dokumentumai nem látszanak, és azonosító ismeretében sem tölthetők le, módosíthatók vagy törölhetők. Törlés után a fájl a tárhelyről is eltűnik. |
+| **Felelős** | Backend: DocumentsController (`/api/documents`), DocumentStorageService, StudyDocument. Frontend: `dokumentumok.html`, `js/documents.js`. |
+| **Állapot** | Kész. |
+
+| **F-16 Időzítő** | |
+|---|---|
+| **Leírás** | A felhasználó a tanulást fókuszált tanulási szakaszokra és szünetekre osztja egy visszaszámláló időzítővel. |
+| **Bemenet** | Mód (Tanulás, Rövid szünet, Hosszú szünet); Indítás / Szüneteltetés / Folytatás, Visszaállítás, Következő szakasz gombok; időtartamok: tanulás 1–90 perc (alapérték: 25), rövid szünet 1–30 perc (5), hosszú szünet 1–60 perc (15), tanulási szakaszok száma hosszú szünet előtt 1–20 (4); böngészős értesítések engedélyezése. |
+| **Feldolgozás** | Az időzítő teljesen a böngészőben fut, szerverhívás nélkül. A hátralévő időt a befejezés időpontjából számolja, így háttérbe tett lapon sem csúszik el. Egy szakasz végén értesítést küld (ha a böngésző engedélyezte, rendszerértesítést, egyébként a felületen), és felajánlja a következő szakaszt: tanulás után rövid szünetet, a beállított számú tanulási szakasz után hosszú szünetet, szünet után tanulást. Az időtartamok mentés előtt ellenőrződnek, és a böngésző `localStorage`-ában maradnak meg. Futó időzítő mellett a beállítás nem menthető. |
+| **Kimenet** | Kör alakú visszaszámláló (perc:másodperc, mód, állapotszöveg) fogyó körívvel; a böngészőfül címében is a hátralévő idő; befejezett tanulási szakaszok számlálója („2 / 4”). Értesítés: „A tanulási szakasz véget ért” / „A szünet véget ért”. |
+| **Hibaesetek** | Tartományon kívüli vagy nem egész időtartam: „1 és 90 perc közötti egész számot adj meg.” (a mezőnek megfelelő határral), a beállítás nem mentődik. Futó időzítő mellett mentés: „Előbb szüneteltesd az időzítőt a beállítások módosításához.” Értesítéseket nem támogató böngésző: „Ez a böngésző nem támogatja az értesítéseket.” Ha a `localStorage` nem elérhető, az alapértékek érvényesek. |
+| **Elfogadási kritérium** | Az időzítő a beállított időtől pontosan nulláig számol vissza, szüneteltethető és folytatható. A beállított számú tanulási szakasz után hosszú szünetet ajánl fel. A mentett időtartamok újratöltés után is megmaradnak. |
+| **Felelős** | Frontend: `timer.html`, `js/timer.js`, `css/timer.css`. |
 | **Állapot** | Kész. |
 
 # 4. Főbb folyamatok
@@ -381,6 +412,22 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | **Alternatív folyamat** | – |
 | **Utófeltétel** | A védett oldalak és az adatok csak újabb bejelentkezés után érhetők el. |
 
+| **UC-13 Dokumentum feltöltése és kezelése** | |
+|---|---|
+| **Szereplő** | Bejelentkezett hallgató |
+| **Előfeltétel** | A hallgató bejelentkezett, a Dokumentumtár oldal megnyílt. |
+| **Fő forgatókönyv** | 1. A hallgató megadja a dokumentum címét és tantárgyát. 2. Jegyzetet ír, és/vagy kiválaszt vagy behúz egy fájlt. 3. Rákattint a „Dokumentum mentése” gombra. 4. A rendszer ellenőrzi az adatokat, eltárolja a fájlt, és a dokumentumot a hallgatóhoz rendeli. 5. A lista frissül, értesítés jelenik meg. 6. A hallgató később a fájl nevére kattintva letölti a fájlt. |
+| **Alternatív folyamat** | Hiányzó cím, hiányzó jegyzet és fájl, nem támogatott vagy túl nagy fájl esetén a rendszer hibaüzenetet ad, és nem ment. A „Módosítás” gombbal a cím, a tantárgy és a jegyzet módosítható. A „Törlés” gomb megerősítés után a dokumentumot és a fájlt is törli. Keresővel és tantárgyszűrővel a lista szűkíthető. |
+| **Utófeltétel** | A dokumentum tartósan szerepel a hallgató dokumentumtárában, más felhasználók nem érik el. |
+
+| **UC-14 Tanulás időzítővel** | |
+|---|---|
+| **Szereplő** | Bejelentkezett hallgató |
+| **Előfeltétel** | A hallgató bejelentkezett, az Időzítő oldal megnyílt. |
+| **Fő forgatókönyv** | 1. A hallgató igény szerint beállítja és elmenti az időtartamokat. 2. Rákattint az „Indítás” gombra. 3. Az időzítő visszaszámol. 4. A szakasz végén a rendszer értesítést küld, és felajánlja a következő szakaszt (rövid vagy hosszú szünet, illetve tanulás). 5. A hallgató a „Következő szakasz” gombbal folytatja. |
+| **Alternatív folyamat** | A hallgató az időzítőt szüneteltetheti, folytathatja, visszaállíthatja, vagy kézzel másik módra válthat. Engedélyezheti a böngészős értesítéseket. Érvénytelen időtartam esetén a beállítás nem mentődik. |
+| **Utófeltétel** | A befejezett tanulási szakaszok száma látszik. Az időtartamok a böngészőben megmaradnak, a szerveren nem tárolódik adat. |
+
 # 6. Felület és adatcsere
 
 ## 6.1 Oldalak
@@ -395,8 +442,10 @@ Az alábbi táblázatok minden funkcióhoz megadják a leírást, a bemenetet, a
 | Órarend | `orarend.html` | Bejelentkezett | F-08 |
 | AI-kvíz | `kviz.html` | Bejelentkezett | F-09, F-10 |
 | Tanulási terv | `tanulasi-terv.html` | Bejelentkezett | F-13 |
+| Dokumentumtár | `dokumentumok.html` | Bejelentkezett | F-15 |
+| Időzítő | `timer.html` | Bejelentkezett | F-16 |
 
-Minden bejelentkezett oldal közös kerete: bal oldali menü (Főoldal, Feladataim, Órarend, AI eszközök: AI-kvíz, Tanulási terv), alul a felhasználó neve, a téma kapcsoló és a „Kilépés” gomb (F-03, F-14).
+Minden bejelentkezett oldal közös kerete: bal oldali menü (Főoldal, Feladataim, Órarend, Dokumentumtár, AI eszközök: AI-kvíz, Tanulási terv, Tanulási eszközök: Időzítő), alul a felhasználó neve, a téma kapcsoló és a „Kilépés” gomb (F-03, F-14).
 
 ## 6.2 Képernyőtervek
 
@@ -433,6 +482,13 @@ A teljes leírás a `docs/API_dokumentacio.md` fájlban található. Minden vég
 | `/api/ai/generate-quiz` | POST | topic, questionCount | `{ questions: [{ question, options[], correctAnswerIndex, explanation }] }` |
 | `/api/ai/generate-quiz-from-file` | POST | Multipart: file, questionCount | Mint fent |
 | `/api/ai/generate-study-plan` | POST | focusNote, maxDays, includeCompletedTasks | `{ summary, plan[], tips[] }` |
+| `/api/documents` | GET | Opcionális: `subject`, `search` | Saját dokumentumok, a legújabb elöl (id, title, subjectName, noteContent, fileName, contentType, fileSize, createdAt, userId) |
+| `/api/documents/{id}` | GET | – | Egy dokumentum |
+| `/api/documents/{id}/download` | GET | – | A csatolt fájl az eredeti nevén |
+| `/api/documents` | POST | title, subjectName, noteContent (JSON, fájl nélkül) | 201, a létrehozott dokumentum |
+| `/api/documents/upload` | POST | Multipart: title, subjectName, noteContent, file | 201, a létrehozott dokumentum |
+| `/api/documents/{id}` | PUT | id, title, subjectName, noteContent | 204 No Content |
+| `/api/documents/{id}` | DELETE | – | 204 No Content (a tárolt fájl is törlődik) |
 
 ## 6.4 Hibaválaszok
 
@@ -452,6 +508,11 @@ A teljes leírás a `docs/API_dokumentacio.md` fájlban található. Minden vég
 | Hiányzó / üres / túl nagy fájl | 400 | Nem töltöttél fel fájlt, vagy a fájl üres. / A fájl legfeljebb 10 MB lehet. |
 | Nem támogatott fájlformátum | 400 | Nem támogatott fájlformátum: {kiterjesztés}. Támogatott: .pdf, .pptx, .docx, .txt, .md |
 | Nem nyerhető ki szöveg a fájlból | 400 | Nem sikerült olvasható szöveget kinyerni a fájlból (pl. szkennelt, kép alapú PDF). |
+| Dokumentum: hiányzó cím | 400 | A cím megadása kötelező. |
+| Dokumentum: se jegyzet, se fájl | 400 | Adj meg jegyzetszöveget vagy tölts fel egy fájlt. |
+| Dokumentum: nem támogatott vagy túl nagy fájl | 400 | Nem támogatott fájltípus (…). Engedélyezett: .pdf, .txt, .md, .docx, .png, .jpg, .jpeg / A fájl mérete nem haladhatja meg a 20 MB-ot. |
+| Nem létező vagy más felhasználóhoz tartozó dokumentum | 404 | A dokumentum nem található. |
+| Dokumentum letöltése csatolt fájl nélkül / hiányzó tárolt fájl | 400 / 404 | Ehhez a jegyzethez nincs csatolt fájl. / A csatolt fájl nem található a tárhelyen. |
 | Tanulási terv nyitott feladat nélkül | 400 | Nincs olyan feladatod, amiből tanulási tervet lehetne készíteni… |
 | Túl sok AI-kérés | 429 | Túl sok AI-kérés rövid idő alatt. Várj egy percet, majd próbáld újra! |
 | AI-szolgáltatás hibája | 502 | Az AI szolgáltatás hibát jelzett. Próbáld újra később! |
@@ -481,3 +542,5 @@ A funkciók ellenőrzését automatizált tesztek végzik (részletek: `docs/Tes
 | F-12 Irányítópult | – | navigation.spec.js (statisztikák); utils.test.js (taskStats, upcomingTasks) |
 | F-13 Tanulási terv | AiControllerTests (saját felhasználó, időtáv, fókusz hossza) | studyplan.spec.js; utils.test.js (groupPlanByDay) |
 | F-14 Téma, mobilnézet | – | navigation.spec.js (sötét téma); mobil.spec.js |
+| F-15 Dokumentumtár | DocumentsTests (401-tesztek, feltöltés jegyzettel és fájllal, letöltés, módosítás, törlés a tárolt fájllal együtt, validáció, nem támogatott fájltípus, szűrés és keresés, elkülönítés) | documents.spec.js (menüpont, felvétel, fájlfeltöltés és letöltés, validáció, szerkesztés, keresés és tantárgyszűrő, törlés, elkülönítés, XSS) |
+| F-16 Időzítő | – (csak böngészőben fut, nincs backend része) | timer.spec.js (visszaszámlálás, szüneteltetés, visszaállítás, rövid és hosszú szünet váltása, beállítások mentése és ellenőrzése) |
