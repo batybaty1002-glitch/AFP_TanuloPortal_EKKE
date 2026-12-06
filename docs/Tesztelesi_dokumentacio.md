@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Projekt** | TanulóPortál webalkalmazás (AFP_TanuloPortal_EKKE) |
-| **Dokumentumverzió** | 2.2 |
-| **Utolsó frissítés** | 2026. 12. 01. |
+| **Dokumentumverzió** | 2.3 |
+| **Utolsó frissítés** | 2026. 12. 06. |
 | **Tesztmappa** | `Tesztelés/Backend teszt`, `Tesztelés/Frontend teszt` |
 | **Automatizált tesztek felelőse** | Kocsis Dominik |
 | **Manuális tesztek felelőse** | Vas Olivér |
@@ -17,6 +17,7 @@
 | 2.0 | 2026. 11. 27. | Első változat: tesztstratégia, futtatás, tesztesetek, eredmények. |
 | 2.1 | 2026. 12. 01. | Felelősök: automatizált tesztek – Kocsis Dominik, manuális tesztek – Vas Olivér. Eredmények: backend 84 / 84, E2E a valódi backenddel 38 / 38 sikeres. Tesztkörnyezet; az E2E hivatkozások egységes sorszámozása; a lefedettség a Funkcionális specifikáció F-azonosítói szerint; a hibák regressziós tesztjei (BUG → teszt); nem lefedett területek; a manuális ellenőrzőlista jegyzőkönyvként kitölthető. |
 | 2.2 | 2026. 12. 01. | A projektátvizsgálás (BUG-33 – BUG-45) javításainak tesztjei: 17 új backend teszteset (101 összesen, köztük a PDF- és PPTX-kinyerés és a 404-es kezelés), 2 új E2E teszt (40 összesen). Az összesítés nem számolja kétszer az E2E teszteket. Az E2E futás ideiglenes adatbázist használ. Eredmények: backend 101 / 101, E2E a valódi backenddel 40 / 40 sikeres. |
+| 2.3 | 2026. 12. 06. | Új tesztek a Dokumentumtárhoz (F-15) és az Időzítőhöz (F-16): `DocumentsTests` (12 tesztmetódus, 19 eset; 120 backend eset összesen), `documents.spec.js` (10) és `timer.spec.js` (8) E2E teszt (58 összesen). A mock szerver kiegészült a dokumentumtár végpontjaival. A lefedettség és a manuális ellenőrzőlista kiegészült az új funkciókkal; a nem lefedett területek közé kerültek a csapat új, teszt nélküli felületi bővítései. Eredmények: frontend egységtesztek 17 / 17, E2E a mock szerverrel 56 / 58 (két régi teszt a felület változása miatt elbukik, ld. 3.1). A backend tesztek és a valódi backenddel futó E2E tesztek új futtatása kitöltendő. |
 
 ## 1. Tesztstratégia
 
@@ -27,9 +28,13 @@ A tesztelés három szinten (egység-, integrációs és végponttól végpontig
 | **Backend integrációs tesztek** | xUnit + `WebApplicationFactory` | A valódi ASP.NET Core alkalmazást indítja memóriában, saját ideiglenes SQLite adatbázissal, és HTTP-kérésekkel teszteli az API-t: hitelesítés, jogosultság, validáció, CRUD, adatelkülönítés, hibakezelés | .NET 10 SDK |
 | **Backend egységtesztek** | xUnit | Az AI-válasz feldolgozó (`AiResponseParser`) és a dokumentum-szövegkinyerő (`DocumentTextExtractor`) önállóan | .NET 10 SDK |
 | **Frontend egységtesztek** | Node.js beépített tesztfuttató (`node:test`) | A `wwwroot/js/utils.js` tiszta függvényei: dátumok, validáció, szűrés, statisztika, kvízpontozás, XSS-escape | Node.js 18+ (külső csomag nélkül) |
-| **Frontend E2E tesztek** | Playwright | Valódi böngészőben a felhasználói folyamatok: regisztráció, belépés, feladatok, órarend, kvíz, tanulási terv, mobil nézet | Node.js + Chromium |
+| **Frontend E2E tesztek** | Playwright | Valódi böngészőben a felhasználói folyamatok: regisztráció, belépés, feladatok, órarend, dokumentumtár, kvíz, tanulási terv, időzítő, mobil nézet | Node.js + Chromium |
 
 **Az AI kiváltása a tesztekben:** a tesztek nem hívják a valódi Groq API-t (nem kell hozzájuk internet vagy API-kulcs, és az eredmény determinisztikus). A backend tesztek a `FakeAiService`-t használják, az E2E tesztek a böngészőben adják meg az AI-válaszokat (`page.route`).
+
+**Az idő kiváltása az időzítő tesztjeiben:** az időzítő tesztjei a Playwright óráját (`page.clock`) használják, így a perceket nem kell kivárni, az idő előretekerhető, és az eredmény determinisztikus.
+
+**Feltöltött fájlok a backend tesztekben:** a `DocumentsTests` a valódi `DocumentStorageService`-t használja, ezért a tesztfájlok a projekt `App_Data/uploads` mappájába kerülnek. A fájlos tesztek a végén törlik a dokumentumot, így a fájl sem marad meg (a mappa nincs verziókövetésben).
 
 ### 1.1 Tesztkörnyezet
 
@@ -37,8 +42,8 @@ A tesztelés három szinten (egység-, integrációs és végponttól végpontig
 |---|---|---|
 | Operációs rendszer | Linux (konténer) | Windows |
 | .NET SDK | – (nem volt telepítve, a backend tesztek ezért nem futottak) | .NET 10 (`net10.0`) |
-| Node.js | 22.x | 26.14.0 |
-| Böngésző | Google Chrome (Playwright, asztali profil és Pixel 7 mobil emuláció) | Chromium 159 (Playwright „Chrome for Testing”, asztali és Pixel 7 profil); manuálisan: Chrome, Edge, Firefox |
+| Node.js | 22.23 | 26.14.0 |
+| Böngésző | Google Chrome for Testing 158 (Playwright, asztali profil és Pixel 7 mobil emuláció) | Chromium 159 (Playwright „Chrome for Testing”, asztali és Pixel 7 profil); manuálisan: Chrome, Edge, Firefox |
 | Backend az E2E tesztekhez | Node.js mock szerver (`mock-server.js`) | valódi ASP.NET Core backend (`npm run test:e2e`, `http://localhost:5199`) |
 | Adatbázis | ideiglenes SQLite fájl tesztosztályonként (backend), memória (mock) | ideiglenes SQLite (backend), futásonként új ideiglenes adatbázis a rendszer temp mappájában (E2E) |
 | AI-szolgáltatás | kiváltva (`FakeAiService`, `page.route`) | kiváltva; a valódi Groq-hívás csak a manuális ellenőrzőlistában |
@@ -77,22 +82,29 @@ npm run report                   # HTML jelentés megnyitása az utolsó futásr
 
 Megjegyzés: a `test:e2e` első futásakor a .NET projekt lefordul, ez 1–2 percig is eltarthat. Az E2E adatbázis minden futáskor új fájl a rendszer ideiglenes mappájában (`%TEMP%\tanuloportal-e2e`), így a tesztek nem hagynak nyomot a projektmappában. (A 2.1 előtti változat a projekt gyökerébe írt `e2e-test.db` fájlt; ha ilyen maradt, a `-shm` és `-wal` párjával együtt törölhető.)
 
-**Mock szerver:** a `node mock-server.js` paranccsal a frontend .NET nélkül is kipróbálható a `http://localhost:5198` címen. Az adatokat memóriában tárolja, az AI-végpontok mintaválaszt adnak.
+**Mock szerver:** a `node mock-server.js` paranccsal a frontend .NET nélkül is kipróbálható a `http://localhost:5198` címen. Az adatokat (a dokumentumtárba feltöltött fájlokat is) memóriában tárolja, az AI-végpontok mintaválaszt adnak.
 
 ## 3. Eredmények
 
 | Tesztcsomag | Tesztesetek | Eredmény | Megjegyzés |
 |---|---|---|---|
-| Tesztcsomag | Tesztesetek | Eredmény | Megjegyzés |
+| Frontend egységtesztek | 17 | ✅ **17 / 17 sikeres** | Node.js 22.23, fejlesztői gép (Linux), 2026. 12. 06. |
+| Frontend E2E – mock szerverrel | 58 (56 asztali + 2 mobil) | ⚠️ **56 / 58 sikeres** | Fejlesztői gép (Linux, Chrome for Testing 158), 2026. 12. 06., futási idő: 1,3 perc. Elbukik: E2E 13 és 29 (ld. 3.1). Az új tesztek (41–58) mind sikeresek. |
+| Backend (xUnit) | 79 tesztmetódus, **120 eset** | ⏳ **kitöltendő** | Az új `DocumentsTests` (19 eset) még nem futott, mert a fejlesztői gépen nincs .NET. Előző futás: 101 / 101 sikeres a csapat gépén (Windows, .NET 10), 2026. 12. 01., futási idő: 10,5 mp |
+| Frontend E2E – valódi backenddel | 58 (56 asztali + 2 mobil) | ⏳ **kitöltendő** | Előző futás: 40 / 40 sikeres a csapat gépén (Windows, Node.js 26.14, Chromium 159, .NET 10), 2026. 12. 01., futási idő: 50,1 mp |
+
+**Összesítés:** a tesztkészlet **195 különböző tesztből** áll: 120 backend teszteset, 17 frontend egységteszt és 58 E2E teszt. A 2026. 12. 06-i állapotban két régi E2E teszt elbukik (3.1), a backend tesztek és a valódi backenddel futó E2E tesztek új futtatása még hiányzik. Az E2E tesztek ugyanazok, akár a mock szerverrel, akár a valódi backenddel futnak, ezért csak egyszer számítanak (a futások száma ennél több). A tesztek újrafuttatása után a táblázatot frissíteni kell. Ha valamelyik teszt elbukik, rögzítsétek a [Bugriportban](Bugriport.md) új azonosítóval.
+
+### 3.1 A 2026. 12. 06-i futás elbukott tesztjei
+
+| E2E # | Teszt | Ok | Teendő |
 |---|---|---|---|
-| Frontend egységtesztek | 17 | ✅ **17 / 17 sikeres** | Node.js 22, 2026. 12. 01. |
-| Frontend E2E – mock szerverrel | 40 (38 asztali + 2 mobil) | ✅ **40 / 40 sikeres** | Fejlesztői gép (Linux, Chrome), 2026. 12. 01., futási idő: 29,9 mp |
-| Backend (xUnit) | 67 tesztmetódus, **101 eset** | ✅ **101 / 101 sikeres** | A csapat gépén (Windows, .NET 10), 2026. 12. 01.; `dotnet test "Tesztelés/Backend teszt"`, futási idő: 10,5 mp |
-| Frontend E2E – valódi backenddel | 40 (38 asztali + 2 mobil) | ✅ **40 / 40 sikeres** | A csapat gépén (Windows, Node.js 26.14, Chromium 159, .NET 10), 2026. 12. 01.; `npm run test:e2e`, futási idő: 50,1 mp |
+| 13 | üres lista üzenet, majd új feladat felvétele | A Feladataim oldalra új „Határidő szűrő” került, ezért a teszt `getByLabel("Határidő")` hívása két mezőre is illeszkedik (a teszt hibája, nem az alkalmazásé) | A tesztben pontos címkeegyezés (`exact: true`) |
+| 29 | kvíz generálása témából, kitöltés és kiértékelés | A kvíz már egyszerre csak egy kérdést mutat („Előző” / „Következő” lapozás), a teszt viszont minden kérdést egyszerre próbál megválaszolni (a teszt elavult, nem az alkalmazás hibás) | A teszt frissítése a kérdésenkénti lapozáshoz |
 
-**Összesítés:** a tesztkészlet **158 különböző tesztből** áll: 101 backend teszteset, 17 frontend egységteszt és 40 E2E teszt, és **mind sikeres**. Az E2E tesztek ugyanazok, akár a mock szerverrel, akár a valódi backenddel futnak, ezért csak egyszer számítanak (a futások száma ennél több). A tesztek újrafuttatása után a táblázatot frissíteni kell. Ha valamelyik teszt elbukik, rögzítsétek a [Bugriportban](Bugriport.md) új azonosítóval.
+A javításig a két teszt eredménye ❌. Mindkét esetben a felület szándékos változása miatt elavult a teszt, ezért új BUG-azonosítót nem kaptak.
 
-**A backend tesztek futtatásának kimenete (2026. 12. 01.):**
+**A backend tesztek futtatásának kimenete (2026. 12. 01., az új tesztek előtt):**
 
 ```
 [xUnit.net 00:00:09.13]   Finished:    TanuloPortal.Tests
@@ -102,7 +114,7 @@ Test summary: total: 101; failed: 0; succeeded: 101; skipped: 0; duration: 10,5s
 Build succeeded in 20,9s
 ```
 
-**Az E2E tesztek futtatásának kimenete a valódi backenddel (2026. 12. 01.):**
+**Az E2E tesztek futtatásának kimenete a valódi backenddel (2026. 12. 01., az új tesztek előtt):**
 
 ```
 > tanuloportal-frontend-teszt@1.0.0 test:e2e
@@ -115,7 +127,7 @@ Build succeeded in 20,9s
 
 A Playwright a tesztfájlokat ábécérendben futtatja, ezért a kimenet sorszámai eltérnek a 4. fejezet táblázatának sorszámaitól. A dokumentumban mindenhol a 4. fejezet számozása (E2E #) érvényes.
 
-A backend tesztek sikeres futása egyben azt is igazolja, hogy a projekt (a `TanuloPortal.csproj` és a tesztprojekt is) hiba nélkül lefordul, az 5 migráció egy üres adatbázison helyesen lefut (minden tesztosztály új adatbázist hoz létre), és a modell egyezik a migrációkkal (2.2 óta eltérés esetén az alkalmazás el sem indul, BUG-34).
+A backend tesztek sikeres futása egyben azt is igazolja, hogy a projekt (a `TanuloPortal.csproj` és a tesztprojekt is) hiba nélkül lefordul, az akkori 5 migráció egy üres adatbázison helyesen lefut (a 2.3-ban jött hozzá a hatodik, `AddStudyDocuments`) (minden tesztosztály új adatbázist hoz létre), és a modell egyezik a migrációkkal (2.2 óta eltérés esetén az alkalmazás el sem indul, BUG-34).
 
 ### Az E2E tesztek fejlesztése során talált és javított hibák
 - A tesztírás közben két felületi elrendezési hiba derült ki: a rácsban lévő kártyák függőlegesen elcsúsztak, és a heti órarend nem fért ki egy keskeny oszlopban (lemaradt a péntek). Mindkettő javítva lett: a rácsokban nincs extra margó, az órarend teljes szélességű lett. Ezek a javítások már az első kiadásban benne vannak, ezért külön BUG-azonosítót nem kaptak.
@@ -125,7 +137,7 @@ A backend tesztek sikeres futása egyben azt is igazolja, hogy a projekt (a `Tan
 
 ### Backend tesztesetek
 
-A 2.2-ben bekerült tesztek: AuthTests 12–13 (és a 4. új esete), TasksTests 11–13, AiControllerTests 12–13, DocumentTextExtractorTests 4–5 és a teljes FallbackTests.
+A 2.2-ben bekerült tesztek: AuthTests 12–13 (és a 4. új esete), TasksTests 11–13, AiControllerTests 12–13, DocumentTextExtractorTests 4–5 és a teljes FallbackTests. A 2.3-ban bekerült: a teljes DocumentsTests. Az „Eredmény” oszlop az utolsó futást mutatja (2026. 12. 01.); a DocumentsTests még nem futott.
 
 **AuthTests.cs**
 
@@ -229,6 +241,22 @@ A 2.2-ben bekerült tesztek: AuthTests 12–13 (és a 4. új esete), TasksTests 
 | 3 | `UnknownPage_Returns404Html` | 1 | ✅ sikeres |
 | 4 | `UnknownApiEndpoint_Returns404Json` | 1 | ✅ sikeres |
 
+**DocumentsTests.cs** (új, 2.3)
+
+| # | Teszt | Esetek | Eredmény |
+|---|---|---|---|
+| 1 | `Endpoints_WithoutLogin_ReturnUnauthorized` | 7 | ⏳ kitöltendő |
+| 2 | `NewUser_HasEmptyDocumentList` | 1 | ⏳ kitöltendő |
+| 3 | `Upload_NoteOnly_Read_Update_Delete_FullFlow` | 1 | ⏳ kitöltendő |
+| 4 | `Upload_WithFile_CanBeDownloaded_AndDeleteRemovesFile` | 1 | ⏳ kitöltendő |
+| 5 | `Upload_WithoutTitle_ReturnsBadRequest` | 1 | ⏳ kitöltendő |
+| 6 | `Upload_WithoutNoteAndFile_ReturnsBadRequest` | 1 | ⏳ kitöltendő |
+| 7 | `Upload_UnsupportedFileType_ReturnsBadRequest` | 3 | ⏳ kitöltendő |
+| 8 | `Update_WithEmptyTitle_ReturnsBadRequest` | 1 | ⏳ kitöltendő |
+| 9 | `Update_NonExistingDocument_ReturnsNotFound` | 1 | ⏳ kitöltendő |
+| 10 | `GetDocuments_FiltersBySubjectAndSearch_NewestFirst` | 1 | ⏳ kitöltendő |
+| 11 | `Users_CannotSeeDownloadModifyOrDeleteEachOthersDocuments` | 1 | ⏳ kitöltendő |
+
 ### Frontend egységtesztek (`unit/utils.test.js`)
 
 | # | Teszt | Eredmény |
@@ -253,7 +281,7 @@ A 2.2-ben bekerült tesztek: AuthTests 12–13 (és a 4. új esete), TasksTests 
 
 ### Frontend E2E tesztek (Playwright)
 
-Az új tesztek (39, 40) a lista végére kerültek, hogy a korábbi sorszámok és a rájuk mutató hivatkozások ne változzanak. Az „Eredmény” oszlop a valódi backenddel végzett utolsó futást mutatja (2026. 12. 01., 40 / 40).
+Az új tesztek (39, 40, illetve a 2.3-ban 41–58) a lista végére kerültek, hogy a korábbi sorszámok és a rájuk mutató hivatkozások ne változzanak. Az „Eredmény” oszlop az 1–40. tesztnél a valódi backenddel végzett utolsó futást mutatja (2026. 12. 01., 40 / 40), a 41–58. tesztnél a mock szerveres futást (2026. 12. 06.). A 2026. 12. 06-i mock futáson a 13. és a 29. teszt elbukott (ld. 3.1).
 
 | # | Fájl | Teszt | Eredmény |
 |---|---|---|---|
@@ -269,7 +297,7 @@ Az új tesztek (39, 40) a lista végére kerültek, hogy a korábbi sorszámok �
 | 10 | navigation.spec.js | az oldalsáv menüpontjai a megfelelő oldalra visznek | ✅ sikeres |
 | 11 | navigation.spec.js | az irányítópult statisztikái a feladatokból számolódnak | ✅ sikeres |
 | 12 | navigation.spec.js | sötét téma be- és kikapcsolható, és megmarad újratöltés után | ✅ sikeres |
-| 13 | tasks.spec.js | üres lista üzenet, majd új feladat felvétele | ✅ sikeres |
+| 13 | tasks.spec.js | üres lista üzenet, majd új feladat felvétele | ✅ sikeres (12. 01.) · ❌ 12. 06. (ld. 3.1) |
 | 14 | tasks.spec.js | a „Magas” prioritás helyesen „High” értékkel mentődik (BUG-10 regresszió) | ✅ sikeres |
 | 15 | tasks.spec.js | cím nélkül nem lehet feladatot menteni | ✅ sikeres |
 | 16 | tasks.spec.js | feladat szerkesztése | ✅ sikeres |
@@ -285,7 +313,7 @@ Az új tesztek (39, 40) a lista végére kerültek, hogy a korábbi sorszámok �
 | 26 | timetable.spec.js | óra szerkesztése kattintással | ✅ sikeres |
 | 27 | timetable.spec.js | óra törlése | ✅ sikeres |
 | 28 | timetable.spec.js | hétvégi órák esetén a hétvége automatikusan látszik | ✅ sikeres |
-| 29 | quiz.spec.js | kvíz generálása témából, kitöltés és kiértékelés | ✅ sikeres |
+| 29 | quiz.spec.js | kvíz generálása témából, kitöltés és kiértékelés | ✅ sikeres (12. 01.) · ❌ 12. 06. (ld. 3.1) |
 | 30 | quiz.spec.js | hiányzó válasz esetén megerősítést kér | ✅ sikeres |
 | 31 | quiz.spec.js | üres téma esetén hibaüzenet, kérés nélkül | ✅ sikeres |
 | 32 | quiz.spec.js | a szerver hibaüzenete megjelenik (pl. hiányzó API-kulcs) | ✅ sikeres |
@@ -297,31 +325,52 @@ Az új tesztek (39, 40) a lista végére kerültek, hogy a korábbi sorszámok �
 | 38 | mobil.spec.js | a bejelentkezési oldal mobilon is használható | ✅ sikeres |
 | 39 | auth.spec.js | a jelszó megjeleníthető és újra elrejthető | ✅ sikeres |
 | 40 | navigation.spec.js | ismeretlen címre a 404-es oldal jelenik meg | ✅ sikeres |
+| 41 | documents.spec.js | az oldalsávból elérhető | ✅ sikeres (mock) |
+| 42 | documents.spec.js | üres lista üzenet, majd jegyzet felvétele fájl nélkül | ✅ sikeres (mock) |
+| 43 | documents.spec.js | fájl feltöltése és letöltése az eredeti néven | ✅ sikeres (mock) |
+| 44 | documents.spec.js | cím nélkül, illetve jegyzet és fájl nélkül nem lehet menteni | ✅ sikeres (mock) |
+| 45 | documents.spec.js | nem támogatott fájltípust nem fogad el | ✅ sikeres (mock) |
+| 46 | documents.spec.js | dokumentum szerkesztése: a fájl nem cserélhető | ✅ sikeres (mock) |
+| 47 | documents.spec.js | keresés és tantárgyszűrő | ✅ sikeres (mock) |
+| 48 | documents.spec.js | dokumentum törlése megerősítéssel, és a törlés megszakítható | ✅ sikeres (mock) |
+| 49 | documents.spec.js | a felhasználók csak a saját dokumentumaikat látják és tölthetik le | ✅ sikeres (mock) |
+| 50 | documents.spec.js | XSS: a dokumentum címében lévő HTML szövegként jelenik meg | ✅ sikeres (mock) |
+| 51 | timer.spec.js | az oldalsávból elérhető, alapállapotban 25 perces tanulással indul | ✅ sikeres (mock) |
+| 52 | timer.spec.js | visszaszámol, szüneteltethető és folytatható | ✅ sikeres (mock) |
+| 53 | timer.spec.js | a visszaállítás a szakasz teljes idejére áll vissza | ✅ sikeres (mock) |
+| 54 | timer.spec.js | a tanulási szakasz végén rövid szünetet ajánl fel | ✅ sikeres (mock) |
+| 55 | timer.spec.js | a beállított számú tanulási szakasz után hosszú szünet következik | ✅ sikeres (mock) |
+| 56 | timer.spec.js | a mentett időtartamok újratöltés után is megmaradnak | ✅ sikeres (mock) |
+| 57 | timer.spec.js | érvénytelen időtartam nem mentődik | ✅ sikeres (mock) |
+| 58 | timer.spec.js | futó időzítő mellett a beállítás nem módosítható | ✅ sikeres (mock) |
 
 ## 5. Lefedettség követelmények szerint
 
-Az F-azonosítók a [Funkcionális specifikációra](Funkcionalis_specifikacio.md) hivatkoznak. A backend tesztek sorszáma az adott tesztosztály táblázatára, az E2E tesztek sorszáma (E2E #) a 4. fejezet egységes, 1–40-ig tartó számozására vonatkozik.
+Az F-azonosítók a [Funkcionális specifikációra](Funkcionalis_specifikacio.md) hivatkoznak. A backend tesztek sorszáma az adott tesztosztály táblázatára, az E2E tesztek sorszáma (E2E #) a 4. fejezet egységes, 1–58-ig tartó számozására vonatkozik.
 
 | Funkció | Backend teszt | Frontend egységteszt | E2E # |
 |---|---|---|---|
 | F-01 Regisztráció validációval | AuthTests 1–4, 12 | `validateRegistration`, `passwordStrength` | 2, 4, 5, 39 |
 | F-02 Bejelentkezés (név / e-mail), hibás jelszó | AuthTests 5–8, 13 | – | 2, 3, 6, 39 |
-| F-03 Munkamenet, kijelentkezés, védett oldalak | AuthTests 9–11 · TasksTests 1 · TimeTableTests 1 · AiControllerTests 1 | – | 7, 8, 9 |
+| F-03 Munkamenet, kijelentkezés, védett oldalak | AuthTests 9–11 · TasksTests 1 · TimeTableTests 1 · AiControllerTests 1 · DocumentsTests 1 | – | 7, 8, 9 |
 | F-04 Listázás, keresés, szűrés, rendezés | TasksTests 2, 9 | `filterTasks`, `upcomingTasks`, `dueLabel`, `isOverdue` | 13, 18 |
 | F-05 Új feladat, validáció | TasksTests 3–7, 11–13 | – | 13, 14, 15 |
 | F-06 Módosítás, kész jelölés | TasksTests 3, 10 | – | 16, 17 |
 | F-07 Törlés | TasksTests 3 | – | 19, 20 |
-| Adatelkülönítés felhasználónként | TasksTests 8 · TimeTableTests 11 · AiControllerTests 10 | – | 21 |
+| Adatelkülönítés felhasználónként | TasksTests 8 · TimeTableTests 11 · AiControllerTests 10 · DocumentsTests 11 | – | 21, 49 |
 | Overposting védelem | TasksTests 7 | – | – |
 | F-08 Órarend CRUD, rendezés, napi szűrés | TimeTableTests 2–5 | `dayOfWeekIndex` | 23, 26, 27, 28 |
 | F-08 Órarend validáció, ütközés | TimeTableTests 6–10 | `overlaps`, `validateTimeTableItem`, `isValidTime` | 24, 25 |
 | F-09 AI-kvíz témából | AiControllerTests 2–5, 12 | `scoreQuiz`, `scoreMessage` | 29–32 |
 | F-10 AI-kvíz fájlból | AiControllerTests 6–9 · DocumentTextExtractorTests 1–5 | – | 33, 34 |
 | AI-válasz ellenőrzése | AiResponseParserTests 1–8 | – | – |
-| F-11 Hibaüzenetek, XSS, belső részletek elrejtése | AiControllerTests 4, 5 · TasksTests 13 · FallbackTests 3, 4 | `extractErrorMessage`, `escapeHtml` | 22, 32, 36, 40 |
+| F-11 Hibaüzenetek, XSS, belső részletek elrejtése | AiControllerTests 4, 5 · TasksTests 13 · FallbackTests 3, 4 | `extractErrorMessage`, `escapeHtml` | 22, 32, 36, 40, 50 |
 | F-12 Irányítópult | – | `taskStats`, `upcomingTasks`, `greeting`, `initials` | 10, 11 |
 | F-13 Tanulási terv | AiControllerTests 10, 11, 13 | `groupPlanByDay`, `formatMinutes` | 35, 36 |
 | F-14 Sötét téma, mobilnézet | – | – | 12, 37, 38 |
+| F-15 Dokumentumtár: feltöltés, letöltés, szerkesztés, törlés | DocumentsTests 2–4 | – | 41, 42, 43, 46, 48 |
+| F-15 Dokumentumtár: validáció, fájltípus, szűrés és keresés | DocumentsTests 5–10 | – | 44, 45, 47 |
+| F-16 Időzítő | – (csak a böngészőben fut) | – | 51–58 |
 | Statikus oldalak, nyitóoldal, 404 | FallbackTests 1–4 | – | 1, 40 |
 
 ## 6. Hibák regressziós tesztjei
@@ -369,7 +418,10 @@ Ezeket a részeket jelenleg egyik automatizált teszt sem ellenőrzi. Érdemes v
 | Valódi Groq API-hívás (`AiService.SendChatAsync`, a hibakódok leképezése: 401 → 503, 429, időtúllépés → 504) | A tesztek szándékosan kiváltják az AI-t | Egységteszt hamis `HttpMessageHandler`-rel; manuálisan: ellenőrzőlista 5–7. pont |
 | A prompt tartalma (pl. a tanulási terv csak a saját feladatokat és a mai dátumot tartalmazza-e) | Az `AiService` a hamis AI miatt nem fut | Egységteszt, ami a hamis handlerrel elkapja a kimenő kérés törzsét |
 | Az `AddUserOwnership` és a `NormalizeUserData` migráció régi adatokkal | Kézzel, SQLite-on ellenőrizve (a régi adatok az első felhasználóhoz kerülnek, `Hihg` → `High`; ütköző nevek `_Id` utótagot kapnak, `8:00` → `08:00`), automatizált teszt nincs | Integrációs teszt, ami egy korábbi migrációig felépíti az adatbázist, adatot tölt be, majd lefuttatja a többit |
-| 10 MB-os fájlméret-korlát, 200 karakteres téma-korlát | – | Egy-egy AiControllerTests eset |
+| 10 MB-os fájlméret-korlát, 200 karakteres téma-korlát; a dokumentumtár 20 MB-os korlátja | – | Egy-egy AiControllerTests, illetve DocumentsTests eset |
+| A csapat 2.3-ban érkezett felületi bővítései: határidő-szűrő és rendezés (F-04), napi órarendnézet és „Következő órád” kártya (F-08), kérdésenkénti lapozás és megjelölés a kvízben (F-09), prioritás- és heti órarendi összesítő (F-12), heti naptárnézet a tanulási tervben (F-13) | A funkciók tesztek nélkül kerültek a kódba | Egy-egy E2E teszt a meglévő spec-fájlokban (a 13. és 29. teszt javításával együtt) |
+| Az időzítő böngészős (rendszer-) értesítése | A tesztek nem adnak értesítési engedélyt, ezért csak a felületi (toast) értesítés fut | Manuálisan: ellenőrzőlista 17. pont |
+| A dokumentumtár hiányzó tárolt fájlja (404) és a gyorsítótár-beállítás (`Cache-Control: no-cache`) a statikus fájlokon | – | Egy DocumentsTests, illetve egy FallbackTests eset |
 | Böngészők közti eltérések (Firefox, Edge, Safari) | Az E2E csak Chromiumon fut | `playwright.config.js`: `firefox` és `webkit` projekt hozzáadása |
 | Terhelés, egyidejű használat | Iskolai projektnél nem cél | – |
 
@@ -389,6 +441,13 @@ Kitöltendő jegyzőkönyv. **Felelős:** Vas Olivér · Végrehajtás dátuma: 
 | 8 | F-11 | AI-kvíz API-kulcs nélkül (`dotnet user-secrets remove "GroqSettings:ApiKey"`, újraindítás) | „Az AI szolgáltatás nincs beállítva…” üzenet, a többi funkció működik | Megjelent az ’Az AI szolgáltatás nincs beállítva...’ hibaüzenet, az alkalmazás többi része hiba nélkül használható maradt.| ✅ |
 | 9 | F-03 | Kijelentkezés, majd a `feladatok.html` címre lépés | Visszairányít a belépésre | Visszairányít a kezdőoldalra| ✅ |
 | 10 | F-03 | Második felhasználóval belépés | Az első felhasználó adatai nem látszanak | Az első felhasználó adatai nem látszanak| ✅ |
-| 11 | F-14 | Mobil nézet (böngésző fejlesztői eszköz, 390 px) | A menü hamburger gombbal nyílik, minden használható | Minden megfelelőenműködik , mobilon teljes mértékben kezelhető| ✅ |
+| 11 | F-14 | Mobil nézet (böngésző fejlesztői eszköz, 390 px) | A menü hamburger gombbal nyílik, minden használható | Minden megfelelően működik, mobilon teljes mértékben kezelhető| ✅ |
 | 12 | F-14 | Sötét téma be/ki | Minden oldal olvasható marad | Minden oldal olvasható marad| ✅ |
 | 13 | – | Ugyanez Firefoxban és Edge-ben (1–4. lépés) | Azonos működés | Azonos működés| ✅ |
+| 14 | F-15 | Dokumentum feltöltése egy saját PDF-fel és egy csak jegyzetes dokumentum felvétele | Mindkettő megjelenik a listában, a PDF a nevére kattintva letölthető és megnyitható | Mindkettő megjelenik a listában, a PDF a nevére kattintva letölthető és megnyitható | ✅ |
+| 15 | F-15 | Dokumentum szerkesztése, majd törlése | A módosítás megmarad újratöltés után; törlés után a dokumentum eltűnik, és az `App_Data/uploads` mappából a fájl is törlődik | A módosítás megmarad újratöltés után; törlés után a dokumentum eltűnik, és az `App_Data/uploads` mappából a fájl is törlődik | ✅ |
+| 16 | F-15 | Második felhasználóval belépés, az első felhasználó dokumentumának letöltési címe (`/api/documents/{id}/download`) | A lista üres, a letöltési cím 404-et ad | A lista üres, a letöltési cím 404-et ad | ✅ |
+| 17 | F-16 | Időzítő: böngészős értesítések engedélyezése, 1 perces tanulási szakasz beállítása és lefuttatása | A szakasz végén rendszerértesítés jelenik meg, a felület rövid szünetet ajánl fel | A szakasz végén rendszerértesítés jelenik meg, a felület rövid szünetet ajánl fel | ✅ |
+| 18 | F-16 | Időzítő: elindítás, majd másik fülre váltás 1–2 percre | Visszatéréskor a hátralévő idő pontos (nem állt meg a háttérben) | Visszatéréskor a hátralévő idő pontos (nem állt meg a háttérben) | ✅ |
+
+A 14–18. lépés a 2.3-ban került be; végrehajtva: 2026.12.06., Vas Olivér, Google Chrome.
