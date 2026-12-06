@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokumentumtár – TanulóPortál</title>
+    <meta name="description" content="TanulóPortál – jegyzetek és tananyagok tárolása tantárgyanként.">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("tp-theme") || "light"; } catch (e) { }</script>
+</head>
+<body data-requires-login="true" data-page="dokumentumok">
+    <div class="app">
+        <main class="content" id="main">
+            <header class="page-header">
+                <div>
+                    <h2>Dokumentumtár</h2>
+                    <p>Tárold egy helyen a jegyzeteidet és tananyagaidat, tantárgyanként rendezve!</p>
+                </div>
+            </header>
+
+            <div class="layout-side">
+                <section class="card">
+                    <h3 id="doc-form-title">Új dokumentum</h3>
+                    <form id="doc-form" novalidate>
+                        <div class="field">
+                            <label for="doc-title">Cím *</label>
+                            <input type="text" id="doc-title" name="title" maxlength="200" required placeholder="pl. Adatbázisok 3. előadás">
+                        </div>
+                        <div class="field">
+                            <label for="doc-subject">Tantárgy</label>
+                            <input type="text" id="doc-subject" name="subjectName" maxlength="120" list="doc-subject-list" placeholder="pl. Adatbázisok">
+                            <datalist id="doc-subject-list"></datalist>
+                        </div>
+                        <div class="field">
+                            <label for="doc-note">Jegyzet</label>
+                            <textarea id="doc-note" name="noteContent" rows="5" placeholder="Saját jegyzet vagy megjegyzés a fájlhoz..."></textarea>
+                        </div>
+                        <div class="field" id="doc-file-field">
+                            <label for="doc-file">Fájl (PDF, DOCX, TXT, MD, PNG, JPG – max. 20 MB)</label>
+                            <div class="dropzone" id="doc-dropzone" tabindex="0" role="button" aria-label="Fájl kiválasztása">
+                                <div style="font-size:1.8rem">📤</div>
+                                <div><strong>Kattints</strong> vagy húzd ide a fájlt</div>
+                                <div class="file-name" id="doc-file-name"></div>
+                            </div>
+                            <input type="file" id="doc-file" name="file" accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg" hidden>
+                            <p class="muted small">Jegyzetszöveg vagy fájl közül legalább az egyik kötelező.</p>
+                        </div>
+                        <p class="muted small" id="doc-edit-file-info" hidden></p>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="doc-submit">Dokumentum mentése</button>
+                            <button type="button" class="btn" id="doc-cancel" hidden>Mégse</button>
+                        </div>
+                        <p id="doc-message" hidden></p>
+                    </form>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h3>Dokumentumaim</h3>
+                        <span class="muted small" id="doc-counter"></span>
+                    </div>
+                    <div class="toolbar">
+                        <label class="sr-only" for="doc-filter-search">Keresés</label>
+                        <input type="search" id="doc-filter-search" placeholder="Keresés címben, jegyzetben, fájlnévben...">
+                        <label class="sr-only" for="doc-filter-subject">Tantárgy szűrő</label>
+                        <select id="doc-filter-subject">
+                            <option value="all">Minden tantárgy</option>
+                        </select>
+                    </div>
+                    <ul class="task-list" id="doc-list">
+                        <li class="empty-state"><span class="spinner dark"></span></li>
+                    </ul>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/layout.js"></script>
+    <script src="js/documents.js"></script>
+</body>
+</html>
