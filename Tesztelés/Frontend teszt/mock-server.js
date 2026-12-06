@@ -30,7 +30,7 @@ const MIME = {
     ".json": "application/json"
 };
 
-const db = { users: [], tasks: [], lessons: [], nextId: 1 };
+const db = { users: [], tasks: [], lessons: [], documents: [], nextId: 1 };
 const sessions = new Map(); // sessionId -> userId
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -60,6 +60,40 @@ async function readJson(req) {
 }
 
 const INVALID_JSON = { request: ["Érvénytelen formátumú adat."] };
+
+/** Egyszerű multipart/form-data feldolgozó: { mezőnév: { value, filename?, contentType?, data? } } */
+function parseMultipart(req, buf) {
+    const match = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(req.headers["content-type"] || "");
+    if (!match) return {};
+    const boundary = Buffer.from("--" + (match[1] || match[2]));
+    const fields = {};
+    let start = buf.indexOf(boundary);
+    while (start !== -1) {
+        const next = buf.indexOf(boundary, start + boundary.length);
+        if (next === -1) break;
+        const part = buf.subarray(start + boundary.length + 2, next - 2); // \r\n levágása
+        const headerEnd = part.indexOf("\r\n\r\n");
+        if (headerEnd !== -1) {
+            const headers = part.subarray(0, headerEnd).toString("utf8");
+            const data = part.subarray(headerEnd + 4);
+            const name = (/name="([^"]*)"/.exec(headers) || [])[1];
+            const filename = (/filename="([^"]*)"/.exec(headers) || [])[1];
+            const contentType = (/content-type:\s*([^\r\n]+)/i.exec(headers) || [])[1];
+            if (name) fields[name] = filename !== undefined ? { filename, contentType, data } : { value: data.toString("utf8") };
+        }
+        start = next;
+    }
+    return fields;
+}
+
+// A DocumentStorageService szabályainak másolata
+const DOC_EXTENSIONS = [".pdf", ".txt", ".md", ".docx", ".png", ".jpg", ".jpeg"];
+const DOC_MAX_BYTES = 20 * 1024 * 1024;
+
+function publicDocument(doc) {
+    const { fileData, ...rest } = doc;
+    return rest;
+}
 
 function currentUser(req) {
     const cookie = req.headers.cookie || "";
@@ -239,6 +273,87 @@ async function handleApi(req, res, url) {
             const created = { id: db.nextId++, userId: user.id, ...data };
             db.lessons.push(created);
             return send(res, 201, created);
+        }
+    }
+
+    // ---------- Dokumentumtár ----------
+    if (p === "/api/documents" && method === "GET") {
+        const subject = (url.searchParams.get("subject") || "").trim().toLowerCase();
+        const search = (url.searchParams.get("search") || "").trim().toLowerCase();
+        const list = db.documents
+            .filter(d => d.userId === user.id)
+            .filter(d => !subject || (d.subjectName || "").toLowerCase().includes(subject))
+            .filter(d => !search || [d.title, d.noteContent, d.fileName, d.subjectName].some(v => (v || "").toLowerCase().includes(search)))
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+        return send(res, 200, list.map(publicDocument));
+    }
+    if (p === "/api/documents/upload" && method === "POST") {
+        const fields = parseMultipart(req, await readBody(req));
+        const title = String(fields.title?.value || "").trim();
+        if (!title) return send(res, 400, { message: "A cím megadása kötelező." });
+        const file = fields.file && fields.file.filename ? fields.file : null;
+        const note = fields.noteContent?.value;
+        if (!file && !String(note || "").trim()) return send(res, 400, { message: "Adj meg jegyzetszöveget vagy tölts fel egy fájlt." });
+        const doc = {
+            id: db.nextId++, userId: user.id, title,
+            subjectName: String(fields.subjectName?.value || "").trim() || null,
+            noteContent: note ?? null,
+            fileName: null, storedFileName: null, contentType: null, fileSize: 0,
+            createdAt: new Date().toISOString()
+        };
+        if (file) {
+            if (!file.data.length) return send(res, 400, { message: "A feltöltött fájl üres vagy hiányzik." });
+            if (file.data.length > DOC_MAX_BYTES) return send(res, 400, { message: "A fájl mérete nem haladhatja meg a 20 MB-ot." });
+            const dot = file.filename.lastIndexOf(".");
+            const ext = dot === -1 ? "" : file.filename.slice(dot).toLowerCase();
+            if (!DOC_EXTENSIONS.includes(ext)) return send(res, 400, { message: `Nem támogatott fájltípus (${ext}). Engedélyezett: ${DOC_EXTENSIONS.join(", ")}` });
+            Object.assign(doc, {
+                fileName: file.filename, storedFileName: crypto.randomUUID().replace(/-/g, "") + ext,
+                contentType: file.contentType || "application/octet-stream", fileSize: file.data.length, fileData: file.data
+            });
+        }
+        db.documents.push(doc);
+        return send(res, 201, publicDocument(doc));
+    }
+    if (p === "/api/documents" && method === "POST") {
+        const body = await readJson(req);
+        if (body === undefined) return validation(res, INVALID_JSON);
+        const title = String(body?.title || "").trim();
+        if (!title) return send(res, 400, { message: "A cím megadása kötelező." });
+        const doc = {
+            id: db.nextId++, userId: user.id, title,
+            subjectName: String(body.subjectName || "").trim() || null, noteContent: body.noteContent ?? null,
+            fileName: null, storedFileName: null, contentType: null, fileSize: 0, createdAt: new Date().toISOString()
+        };
+        db.documents.push(doc);
+        return send(res, 201, publicDocument(doc));
+    }
+    if ((m = p.match(/^\/api\/documents\/(\d+)(\/download)?$/))) {
+        const doc = db.documents.find(d => d.id === Number(m[1]) && d.userId === user.id);
+        if (!doc) return send(res, 404, { message: "A dokumentum nem található." });
+        if (m[2] && method === "GET") {
+            if (!doc.storedFileName) return send(res, 400, { message: "Ehhez a jegyzethez nincs csatolt fájl." });
+            res.writeHead(200, {
+                "Content-Type": doc.contentType,
+                "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`
+            });
+            return res.end(doc.fileData);
+        }
+        if (!m[2] && method === "GET") return send(res, 200, publicDocument(doc));
+        if (!m[2] && method === "PUT") {
+            const body = await readJson(req);
+            if (body === undefined) return validation(res, INVALID_JSON);
+            if (Number(body?.id) !== doc.id) return send(res, 400, undefined);
+            const title = String(body.title || "").trim();
+            if (!title) return send(res, 400, { message: "A cím megadása kötelező." });
+            doc.title = title;
+            doc.subjectName = String(body.subjectName || "").trim() || null;
+            doc.noteContent = body.noteContent ?? null;
+            res.writeHead(204); return res.end();
+        }
+        if (!m[2] && method === "DELETE") {
+            db.documents = db.documents.filter(d => d !== doc);
+            res.writeHead(204); return res.end();
         }
     }
 
