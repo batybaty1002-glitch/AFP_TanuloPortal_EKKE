@@ -73,9 +73,6 @@ builder.Services
             });
         };
     });
-builder.Services.AddControllers();
-builder.Services.AddScoped<IAiService, AiService>();
-builder.Services.AddScoped<IDocumentStorageService, DocumentStorageService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
